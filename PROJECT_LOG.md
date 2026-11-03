@@ -15,6 +15,7 @@ Team: Wahiba Elhimer, Karim Elnazir. Course: CSCE 4930 (AUC), Fall 2026.
 | Nov 3 | Neither member knows PyTorch, so the experiment is kept simple and code is explained step by step. |
 | Nov 3 | Proposed set of 7 papers: LogCA, Know Your Rooflines (course) + E1-E5 below. Pending team approval. |
 | Nov 3 | Collaboration via a private GitHub repo (not Overleaf), so both members can work with Claude on the same files. Paper compiled with local LaTeX. `CLAUDE.md` holds shared rules for Claude. |
+| Nov 3 | Private repo created: https://github.com/Wahibaty/gpu-offloading-paper (Karim still to be invited). |
 | Nov 3 | LaTeX skeleton created in `paper/` (acmart sigconf, one file per section, verified `references.bib`). Compiles locally. Roles and schedule in `TEAM_PLAN.md` (names not assigned yet). |
 
 ## Course readings that fit our topic
