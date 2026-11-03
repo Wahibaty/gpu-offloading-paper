@@ -1,0 +1,49 @@
+% CSCE 4930 research paper -- ACM two-column conference format (sigconf)
+% Each section lives in its own file under sections/ so both of us can edit at the same time.
+\documentclass[sigconf]{acmart}
+
+% Class paper: remove ACM copyright block, conference info and reference format box
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference{}{}{}
+\acmDOI{}
+\acmISBN{}
+\pagestyle{plain}
+
+\begin{document}
+
+\title{When Is GPU Offloading Worth It? Measuring Data Transfer Overhead for Small Neural Network Inference}
+
+\author{Wahiba Elhimer}
+\affiliation{%
+  \institution{The American University in Cairo}
+  \city{Cairo}
+  \country{Egypt}}
+
+\author{Karim Elnazir}
+\affiliation{%
+  \institution{The American University in Cairo}
+  \city{Cairo}
+  \country{Egypt}}
+
+\begin{abstract}
+% TODO (shared, write last): problem, why it matters, what we surveyed, what the experiment showed.
+\end{abstract}
+
+\keywords{GPU offloading, data transfer, inference latency, LogCA, roofline model}
+
+\maketitle
+
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/survey}
+\input{sections/analysis}
+\input{sections/experiment}
+\input{sections/conclusion}
+\input{sections/ai_statement}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

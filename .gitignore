@@ -1,0 +1,18 @@
+.DS_Store
+
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+
+# Another student's submission, kept locally as a format example only
+example of topic submission.docx
+
+# Python / Colab
+__pycache__/
+.ipynb_checkpoints/
