@@ -16,6 +16,7 @@ Team: Wahiba Elhimer, Karim Elnazir. Course: CSCE 4930 (AUC), Fall 2026.
 | Nov 3 | Proposed set of 7 papers: LogCA, Know Your Rooflines (course) + E1-E5 below. Pending team approval. |
 | Nov 3 | Collaboration via a private GitHub repo (not Overleaf), so both members can work with Claude on the same files. Paper compiled with local LaTeX. `CLAUDE.md` holds shared rules for Claude. |
 | Nov 3 | Private repo created: https://github.com/Wahibaty/gpu-offloading-paper (Karim still to be invited). |
+| Nov 11 | Draft due Nov 12 (guidelines date). Wahiba doing the draft alone. Draft uses 6 papers (Li et al. dropped). Bullet notes per paper + experiment plan in `notes/draft_notes.md`. Experiment plan: MobileNetV3-Small / ResNet-18 / ResNet-50 on Imagenette, batch sweep 1-256, Colab GPU vs CPU. |
 | Nov 3 | LaTeX skeleton created in `paper/` (acmart sigconf, one file per section, verified `references.bib`). Compiles locally. Roles and schedule in `TEAM_PLAN.md` (names not assigned yet). |
 
 ## Course readings that fit our topic
@@ -48,3 +49,4 @@ Not started.
 ## AI tool use (for the acknowledgment statement)
 - Nov 3: Claude (Anthropic) used to extract requirements from the guidelines and to plan the project.
 - Nov 3: Claude used to search for candidate papers and verify their bibliographic details, and to set up the LaTeX template (structure and comments only, no paper text).
+- Nov 11: Claude used to read the six papers and produce bullet-point reading notes and an experiment plan outline (`notes/draft_notes.md`). Paper text written by the team.
