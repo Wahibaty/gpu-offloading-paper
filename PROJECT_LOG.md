@@ -43,8 +43,7 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 Not started.
 
 ## Open questions
-- Is the draft due Sunday Nov 8 or Thursday Nov 12?
-- When is the topic resubmission due?
+-
 
 ## AI tool use (for the acknowledgment statement)
 - Nov 3: Claude (Anthropic) used to extract requirements from the guidelines and to plan the project.
