@@ -57,3 +57,4 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 - Nov 3: Claude used to search for candidate papers and verify their bibliographic details, and to set up the LaTeX template (structure and comments only, no paper text).
 - Nov 11: Claude used to read the six papers and produce bullet-point reading notes and an experiment plan outline (`notes/draft_notes.md`). Paper text written by the team.
 - Nov 13: Claude used (by Wahiba) to write first-draft text for all paper sections from `notes/draft_notes.md`, write and test the experiment code, run a preliminary CPU benchmark, and make the preliminary figure. Recorded in `paper/sections/ai_statement.tex`.
+- Nov 13: Claude used (by Wahiba) for a language-only rewrite of all paper sections into simpler English, following a sample paragraph Wahiba wrote (used as the abstract). No numbers, citations, equations or figures changed.

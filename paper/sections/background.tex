@@ -1,44 +1,45 @@
 \section{Background}
 \label{sec:background}
-% OWNER: Person A (models side). DRAFT TEXT (Nov 13) -- reread and rewrite in your own words.
+% OWNER: Person A (models side). DRAFT TEXT (Nov 13), simple-language pass done.
 
 \subsection{Anatomy of a GPU offload}
-When a program runs a neural network on a discrete GPU, five things happen:
+When a program runs a neural network on a separate (discrete) GPU, five things
+happen:
 (1) the input is copied from CPU memory to GPU memory over PCIe
 (\emph{host-to-device}, H2D);
-(2) the CPU \emph{launches} the GPU kernels, one or more per layer;
+(2) the CPU \emph{launches} the GPU kernels, one or more for each layer;
 (3) the GPU computes;
 (4) the output is copied back (\emph{device-to-host}, D2H); and
 (5) the CPU waits (\emph{synchronizes}) until the GPU is done.
-Only step (3) is the useful work. Steps (1), (2), (4), and (5) are the price of
-using the GPU. PCIe is much slower than the GPU's own memory, so the copies can
-be expensive, and the launch cost is paid again for every layer, no matter how
-small the layer is.
+Only step (3) is the useful work. Steps (1), (2), (4), and (5) are the price we
+pay for using the GPU. PCIe is much slower than the GPU's own memory, so the
+copies can take a lot of time. The launch cost is also paid again for every
+layer, even when the layer is very small.
 
 \subsection{The Roofline model}
 The Roofline model~\cite{williams2009roofline} shows the best speed a program
 can reach on a machine. It uses the \emph{operational (arithmetic) intensity}
-$I$: the number of math operations done per byte moved from memory. The
-reachable performance is
+$I$, which is the number of math operations done for each byte moved from
+memory. The best reachable performance is
 \[
   P = \min(P_{\text{peak}},\; B \cdot I),
 \]
-where $P_{\text{peak}}$ is the peak compute speed and $B$ the memory bandwidth.
-Programs with low $I$ are \emph{memory-bound}; programs with high $I$ are
-\emph{compute-bound}. The point where the two limits meet is the
-\emph{ridge point}. For CNN inference, a bigger batch reuses the same weights
-for more images, so $I$ goes up.
+where $P_{\text{peak}}$ is the peak compute speed and $B$ is the memory
+bandwidth. Programs with low $I$ are \emph{memory-bound}, and programs with
+high $I$ are \emph{compute-bound}. The point where the two limits meet is
+called the \emph{ridge point}. For CNN inference, a bigger batch uses the same
+weights for more images, so $I$ goes up.
 
 \subsection{The LogCA model}
 LogCA~\cite{altaf2017logca} predicts when an accelerator is worth using. It has
 five parameters: the latency $L$ to move data to the accelerator, the setup
 overhead $o$, the granularity $g$ (how much data is offloaded at once), the
 computational index $C$ (work per byte), and the acceleration $A$ (how much
-faster the accelerator computes, ignoring overheads). The host takes
+faster the accelerator computes if we ignore the overheads). The host takes
 $T_0(g) = C_0(g)$, and the accelerator takes
 \[
   T_1(g) = o(g) + L(g) + \frac{C_0(g)}{A}.
 \]
-The speedup is $T_0/T_1$. The \emph{break-even granularity} $g_1$ is where the
-speedup is exactly 1: below $g_1$ the host is faster. In our experiment, the
-batch size plays the role of $g$.
+The speedup is $T_0/T_1$. The \emph{break-even granularity} $g_1$ is the point
+where the speedup is exactly 1. Below $g_1$, the host is faster. In our
+experiment, the batch size is our $g$.

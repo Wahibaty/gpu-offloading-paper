@@ -1,20 +1,20 @@
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-% OWNER: shared. DRAFT TEXT (Nov 13) -- to be rewritten once the lab GPU results are in.
+% OWNER: shared. DRAFT TEXT (Nov 13), simple-language pass done. To be rewritten once the lab GPU results are in.
 
-The papers we surveyed agree that a GPU is not automatically faster. Its
-advantage depends on how much work is sent at once, compared to the fixed cost
-of copying data and launching work. LogCA gives this idea a number, the
-break-even granularity $g_1$; Roofline and its multi-level extension explain it
-through data movement; and recent measurements show that software overhead and
-PCIe transfers can erase the GPU's lead, or even hand the win to the CPU.
+The papers we surveyed agree that a GPU is not always faster. Its advantage
+depends on how much work we send at once, compared to the fixed cost of
+copying data and launching work. LogCA gives this idea a number, the
+break-even granularity $g_1$. Roofline and its multi-level version explain it
+through data movement. Recent measurements show that software overhead and
+PCIe transfers can remove the GPU's lead, or even make the CPU the winner.
 
-For this draft, our experiment is designed and its code is ready and tested;
-we report only preliminary CPU measurements. In the final paper we will report
-the full CPU--GPU comparison on the lab machine, the measured break-even batch size for
-each model, the share of GPU time spent on copies and overhead, and how well
-LogCA predicts the break-even point.
+For this draft, we designed the experiment, and the code is ready and tested.
+We only report preliminary CPU measurements for now. In the final paper we
+will report the full CPU--GPU comparison on the lab machine, the measured
+break-even batch size for each model, the part of the GPU time spent on copies
+and overhead, and how well LogCA predicts the break-even point.
 
-Next, we would like to test whether pinned memory and CUDA Graphs move the
-break-even point, to add an energy measurement, and to repeat the study on a
-machine where the CPU and GPU share memory.
+Next, we would like to test if pinned memory and CUDA Graphs change the
+break-even point, to add an energy measurement, and to run the study again on
+a machine where the CPU and GPU share memory.
