@@ -1,6 +1,6 @@
 \section{Experiment}
 \label{sec:experiment}
-% OWNER: Person A. DRAFT TEXT (Nov 13): plan + preliminary CPU results. Code: experiment/benchmark.py, experiment/analyze.py, experiment/gpu_offload_colab.ipynb
+% OWNER: Person A. DRAFT TEXT (Nov 13): plan + preliminary CPU results. Code: experiment/benchmark.py, experiment/analyze.py, experiment/README.md
 
 \subsection{Claim being illustrated}
 We test the central claim of LogCA~\cite{altaf2017logca}: offloading to an
@@ -22,14 +22,17 @@ copies and overhead instead of compute?
   \item \textbf{H3:} GPU time per image drops as the batch grows, until the
         GPU becomes compute-bound.
 \end{itemize}
-It is possible that on Colab the GPU already wins at batch size 1 for the
+It is possible that on our lab machine the GPU already wins at batch size 1 for the
 larger models. That is still a useful result: it means $g_1$ is below one
 image, and we will report it as such.
 
 \subsection{Setup}
-\textbf{Hardware.} Google Colab with an NVIDIA GPU connected over PCIe (the
-free tier usually gives a T4) and the Colab host CPU. The exact GPU and CPU
-models will be recorded by the notebook and reported in the final paper.
+\textbf{Hardware.} A desktop machine in the university computer lab, with an
+NVIDIA GPU connected to the CPU over PCIe. Both the CPU and GPU times are
+measured on this same machine, so the comparison is fair. The exact models
+are: CPU \emph{[to fill in]}, GPU \emph{[to fill in]}, PCIe generation
+\emph{[to fill in]}. The script records the GPU name and software versions
+with every result.
 Preliminary CPU-only runs were done on a laptop (Intel Core i5-8279U, 4 cores,
 2.4~GHz), which has no CUDA GPU.
 
@@ -72,7 +75,7 @@ to see how much a faster copy moves $g_1$.
 
 \subsection{Preliminary results}
 \label{sec:prelim}
-These are \emph{real but partial} results: the GPU runs on Colab are not
+These are \emph{real but partial} results: the GPU runs on the lab machine are not
 done yet, so this draft shows only the CPU side, measured on the laptop
 (Intel i5-8279U, 4 threads, PyTorch 2.2.2, 5 warm-up and 10 timed runs per
 setting). Figure~\ref{fig:prelim} shows the CPU time per image.
@@ -82,7 +85,7 @@ setting). Figure~\ref{fig:prelim} shows the CPU time per image.
   \includegraphics[width=\columnwidth]{figures/prelim_cpu_time_per_image.pdf}
   \caption{Preliminary CPU-only result (laptop, Intel i5-8279U): median
   inference time per image vs.\ batch size. GPU curves will be added from the
-  Colab runs.}
+  lab-machine runs.}
   \label{fig:prelim}
 \end{figure}
 
@@ -98,7 +101,7 @@ median), so these points will be re-run. Second, these numbers set the target
 the GPU must beat. For example, for ResNet-18 the GPU must finish the copy-in,
 compute, and copy-out in less than about 25~ms per image, while copying
 602{,}112 bytes per image over PCIe. Whether it does so already at batch 1, or
-only at larger batches, is exactly the break-even point $g_1$ that the Colab
+only at larger batches, is exactly the break-even point $g_1$ that the lab
 runs will measure. Since the CPU time grows almost linearly with batch size,
 the simple LogCA form $T_0(g)=c\cdot g$ looks like a reasonable fit for the
 CPU side.

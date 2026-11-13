@@ -2,13 +2,28 @@
 
 | File | What it is |
 |---|---|
-| `gpu_offload_colab.ipynb` | **Start here.** Open in Google Colab, pick a T4 GPU runtime, Run all. Downloads `results.zip` at the end. |
+| `gpu_offload_colab.ipynb` | Backup option: same experiment on Google Colab (T4 GPU runtime, Run all). |
 | `benchmark.py` | Times CPU and GPU (H2D copy, compute, D2H copy, total) for 3 models x batch 1..256. Saves every repetition to CSV. |
 | `analyze.py` | Medians, speedup, break-even batch size, LogCA fit, and 3 figures (PDF). |
 | `results/prelim_mac_cpu.csv` | Preliminary CPU-only run on Wahiba's laptop (Intel i5-8279U, PyTorch 2.2.2). No GPU there. |
 | `figures/prelim/` | Output of `analyze.py` on the preliminary run. |
 
-## Running on Colab (about 20 min)
+## Running on the computer-lab machine (main plan, about 20-30 min)
+Needs a machine with an NVIDIA GPU. In a terminal on the lab machine:
+```bash
+nvidia-smi                      # 1. check there is an NVIDIA GPU; write down its name
+git clone https://github.com/Wahibaty/gpu-offloading-paper.git
+cd gpu-offloading-paper/experiment
+pip install torch torchvision pandas matplotlib     # if not installed (pick the CUDA build from pytorch.org)
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"   # must say True
+python benchmark.py --pretrained --reps 50 --cpu-reps 10 --out results/lab.csv
+python analyze.py results/lab.csv --outdir figures/lab
+```
+Then `git add results figures && git commit -m "Lab GPU results" && git push`.
+**Write down for the paper:** CPU model (`lscpu` on Linux, or Task Manager on Windows), GPU model, PCIe generation if known.
+Close other programs while it runs; it affects the timings.
+
+## Running on Colab (backup, about 20 min)
 1. Go to https://colab.research.google.com -> File -> Upload notebook -> `gpu_offload_colab.ipynb`.
 2. Runtime -> Change runtime type -> **T4 GPU** -> Save.
 3. Runtime -> Run all. When it finishes, `results.zip` downloads.

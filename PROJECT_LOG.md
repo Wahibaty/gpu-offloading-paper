@@ -17,6 +17,7 @@ Team: Wahiba Elhimer, Karim Elnazir. Course: CSCE 4930 (AUC), Fall 2026.
 | Nov 3 | Collaboration via a private GitHub repo (not Overleaf), so both members can work with Claude on the same files. Paper compiled with local LaTeX. `CLAUDE.md` holds shared rules for Claude. |
 | Nov 3 | Private repo created: https://github.com/Wahibaty/gpu-offloading-paper (Karim still to be invited). |
 | Nov 11 | Draft due Nov 12 (guidelines date). Wahiba doing the draft alone. Draft uses 6 papers (Li et al. dropped). Bullet notes per paper + experiment plan in `notes/draft_notes.md`. Experiment plan: MobileNetV3-Small / ResNet-18 / ResNet-50 on Imagenette, batch sweep 1-256, Colab GPU vs CPU. |
+| Nov 13 | GPU experiment will run on the computer-lab machine (not Colab). Paper updated; CPU/GPU model names still to fill in. Colab stays as backup. |
 | Nov 13 | Draft completed by Wahiba with Claude: all sections drafted, experiment code + Colab notebook ready, preliminary CPU results in the paper. GPU runs still to do. |
 | Nov 3 | LaTeX skeleton created in `paper/` (acmart sigconf, one file per section, verified `references.bib`). Compiles locally. Roles and schedule in `TEAM_PLAN.md` (names not assigned yet). |
 
@@ -43,7 +44,7 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 ## Experiment status
 - Nov 13: Code ready and tested: `experiment/benchmark.py`, `experiment/analyze.py`, Colab notebook `experiment/gpu_offload_colab.ipynb` (see `experiment/README.md`).
 - Nov 13: Preliminary CPU-only run done on Wahiba's laptop (i5-8279U, PyTorch 2.2.2): `experiment/results/prelim_mac_cpu.csv`. Reported in the draft's Experiment section.
-- NEXT: run the Colab notebook on a T4 GPU to get the GPU numbers and the break-even batch size. Re-run noisy ResNet-50 points (batch 32, 128).
+- NEXT: run on the lab machine (steps in `experiment/README.md`) to get the GPU numbers and the break-even batch size. Re-run noisy ResNet-50 points (batch 32, 128).
 
 ## Open questions
 - Draft was due Nov 12; this draft version was prepared Nov 13. Check with the instructor if it is still accepted.
