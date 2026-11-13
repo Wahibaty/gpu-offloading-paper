@@ -4,7 +4,7 @@ Team: Wahiba Elhimer, Karim Elnazir. Course: CSCE 4930 (AUC), Fall 2026.
 
 ## Deadlines
 - Topic resubmission with resources: requested by professor (date: ?)
-- Draft: Thursday Nov 12 per guidelines PDF. Team target: Sunday Nov 8 (confirm which is real).
+- Draft: Thursday Nov 14 per guidelines PDF. Team target: Sunday Nov 13 (confirm which is real).
 - Final: Thursday Dec 3, no late submissions. Team target: Dec 1.
 
 ## Decisions
