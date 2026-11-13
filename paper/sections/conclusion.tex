@@ -1,5 +1,20 @@
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-% OWNER: shared (write last)
-% - What the survey and experiment show together.
-% - What we would investigate next.
+% OWNER: shared. DRAFT TEXT (Nov 13) -- to be rewritten once the Colab GPU results are in.
+
+The papers we surveyed agree that a GPU is not automatically faster. Its
+advantage depends on how much work is sent at once, compared to the fixed cost
+of copying data and launching work. LogCA gives this idea a number, the
+break-even granularity $g_1$; Roofline and its multi-level extension explain it
+through data movement; and recent measurements show that software overhead and
+PCIe transfers can erase the GPU's lead, or even hand the win to the CPU.
+
+For this draft, our experiment is designed and its code is ready and tested;
+we report only preliminary CPU measurements. In the final paper we will report
+the full CPU--GPU comparison on Colab, the measured break-even batch size for
+each model, the share of GPU time spent on copies and overhead, and how well
+LogCA predicts the break-even point.
+
+Next, we would like to test whether pinned memory and CUDA Graphs move the
+break-even point, to add an energy measurement, and to repeat the study on a
+machine where the CPU and GPU share memory.

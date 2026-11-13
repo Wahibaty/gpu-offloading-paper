@@ -1,20 +1,111 @@
 \section{Experiment}
 \label{sec:experiment}
-% OWNER: Person A
-% Draft (Nov 8/12) needs: claim, question, hypothesis, setup, methodology, planned measurements; preliminary results if ready.
+% OWNER: Person A. DRAFT TEXT (Nov 13): plan + preliminary CPU results. Code: experiment/benchmark.py, experiment/analyze.py, experiment/gpu_offload_colab.ipynb
 
 \subsection{Claim being illustrated}
-% Which specific claim from the survey (e.g., LogCA break-even granularity; Gregg and Hazelwood on transfer cost).
+We test the central claim of LogCA~\cite{altaf2017logca}: offloading to an
+accelerator only pays off above a break-even granularity $g_1$, and $g_1$ is
+set by the interface costs (overhead $o$ and transfer latency $L$). We follow
+Gregg and Hazelwood~\cite{gregg2011where} and always count the transfer time.
+
+\textbf{Research question.} For small pretrained image classifiers, at what
+batch size does GPU inference, including the CPU$\leftrightarrow$GPU copies,
+become faster than CPU inference? And how much of the GPU time is spent on
+copies and overhead instead of compute?
+
+\textbf{Hypotheses.}
+\begin{itemize}
+  \item \textbf{H1:} At small batches, copies and fixed overhead are a large
+        share of the GPU time, so the GPU's advantage is small or negative.
+  \item \textbf{H2:} The break-even batch size is larger for smaller models,
+        because they have less compute to hide the overhead.
+  \item \textbf{H3:} GPU time per image drops as the batch grows, until the
+        GPU becomes compute-bound.
+\end{itemize}
+It is possible that on Colab the GPU already wins at batch size 1 for the
+larger models. That is still a useful result: it means $g_1$ is below one
+image, and we will report it as such.
 
 \subsection{Setup}
-% Hardware (Colab GPU model, CPU), software versions, models, dataset subset.
+\textbf{Hardware.} Google Colab with an NVIDIA GPU connected over PCIe (the
+free tier usually gives a T4) and the Colab host CPU. The exact GPU and CPU
+models will be recorded by the notebook and reported in the final paper.
+Preliminary CPU-only runs were done on a laptop (Intel Core i5-8279U, 4 cores,
+2.4~GHz), which has no CUDA GPU.
+
+\textbf{Software.} Python with PyTorch and torchvision. The versions are saved
+with every result (the preliminary laptop run used PyTorch 2.2.2).
+
+\textbf{Models.} Three ImageNet-pretrained CNNs from torchvision, chosen to
+cover a range of sizes: MobileNetV3-Small (very small), ResNet-18 (small), and
+ResNet-50 (medium, also used by Fernandez et al.~\cite{fernandez2023framework}).
+
+\textbf{Inputs.} Images of size $3\times224\times224$ in 32-bit floats, which
+is 602{,}112 bytes per image to copy to the GPU; the output is 1000 class
+scores, or 4{,}000 bytes per image to copy back. Since the pixel values do not
+change how long a CNN takes, timing runs use random tensors of this shape. For
+the final paper we plan a short accuracy check on real Imagenette images to
+confirm the models run correctly.
 
 \subsection{Methodology}
-% Variables (independent: batch size, model, device; dependent: transfer, compute, total time).
-% Timing method: warm-up runs, synchronization, repetitions, median/variance.
+\textbf{Variables.} Independent: batch size (1, 2, 4, \ldots, 256), model,
+and device (CPU or GPU). Dependent: CPU time, and for the GPU the H2D copy
+time, compute time, D2H copy time, and total time. Controlled: same input
+shape, FP32, inference mode (no gradients), same software versions.
 
-\subsection{Results}
-% Only real measured numbers. Figures: time vs. batch size, breakdown, break-even point.
+\textbf{Timing.} Each setting is first run 10 times as a warm-up (to load
+kernels and fill caches), then timed many times (50 on the GPU; fewer on the
+CPU for large batches, because it is slow). We report the median. GPU calls
+return before the GPU has finished, so we use CUDA event timers around each of
+the three GPU steps and synchronize before reading them. The GPU total is the
+wall-clock time from just before the copy-in to after the copy-out, so it
+also includes the Python and framework time between steps. Every single
+repetition is saved to a CSV file.
+
+\textbf{Analysis.} From the medians we compute: the speedup (CPU time divided
+by GPU total time) for each batch size; the measured break-even batch size,
+where the speedup crosses 1; and the share of GPU time spent on copies and
+overhead. We then fit a simple LogCA model, with CPU time $c\cdot g$ and GPU
+time $o + (l + c/A)\cdot g$, and compare its predicted $g_1 = o/(c - l - c/A)$
+with the measured one. As an option, we repeat the GPU runs with pinned memory
+to see how much a faster copy moves $g_1$.
+
+\subsection{Preliminary results}
+\label{sec:prelim}
+These are \emph{real but partial} results: the GPU runs on Colab are not
+done yet, so this draft shows only the CPU side, measured on the laptop
+(Intel i5-8279U, 4 threads, PyTorch 2.2.2, 5 warm-up and 10 timed runs per
+setting). Figure~\ref{fig:prelim} shows the CPU time per image.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/prelim_cpu_time_per_image.pdf}
+  \caption{Preliminary CPU-only result (laptop, Intel i5-8279U): median
+  inference time per image vs.\ batch size. GPU curves will be added from the
+  Colab runs.}
+  \label{fig:prelim}
+\end{figure}
+
+Two things already stand out. First, the CPU gains only a little from
+batching. Going from batch 1 to the best batch size lowers the time per image
+from 11.2 to 5.1~ms for MobileNetV3-Small (at batch 16), from 32.2 to
+24.1~ms for ResNet-18 (at batch 32), and from 70.1 to 55.2~ms for ResNet-50
+(at batch 4). For ResNet-50, the time per image even rises again at batch 32
+and above (83 to 103~ms), which we think is because the data no longer fits
+in the CPU caches; we have not checked this yet. ResNet-50 at batch 32 and 128
+was also noisy (the middle half of the runs spread over 48\% and 32\% of the
+median), so these points will be re-run. Second, these numbers set the target
+the GPU must beat. For example, for ResNet-18 the GPU must finish the copy-in,
+compute, and copy-out in less than about 25~ms per image, while copying
+602{,}112 bytes per image over PCIe. Whether it does so already at batch 1, or
+only at larger batches, is exactly the break-even point $g_1$ that the Colab
+runs will measure. Since the CPU time grows almost linearly with batch size,
+the simple LogCA form $T_0(g)=c\cdot g$ looks like a reasonable fit for the
+CPU side.
 
 \subsection{Discussion}
-% Does it support, challenge, or qualify the claim? Compare with LogCA prediction.
+% For the final: does it support, challenge, or qualify the claim? Compare with the LogCA prediction.
+The final paper will discuss whether the measured break-even batch sizes agree
+with LogCA, whether the copies or the framework overhead dominate at small
+batches (Gregg and Hazelwood versus Fernandez et al.), and what this means for
+deploying small models.

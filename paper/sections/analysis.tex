@@ -1,13 +1,63 @@
 \section{Critical Analysis}
 \label{sec:analysis}
-% OWNER: shared (Person B starts Strengths/Shortcomings bullets, Person A adds model-related points)
-% Synthesize ACROSS papers -- do not repeat each paper's own conclusion.
+% OWNER: shared. DRAFT TEXT (Nov 13) -- first version for the draft; to be deepened with experiment results for the final.
 
 \subsection{Strengths}
-% What do these models/studies explain well, and under what conditions?
+\textbf{One shared story.} Even though the six papers come from different
+fields (computer architecture, NLP, LLM systems) and span 15 years, they agree
+on one point: the speed of the accelerator alone does not decide if offloading
+helps. LogCA~\cite{altaf2017logca} says this with a formula (the break-even
+$g_1$ depends on $o$ and $L$, not on $A$); Gregg and
+Hazelwood~\cite{gregg2011where} measure it for copies; Fernandez et
+al.~\cite{fernandez2023framework} measure it for software overhead; and Na et
+al.~\cite{na2024llmcpu} show that it can even flip the winner to the CPU.
+
+\textbf{Simple models, early answers.} LogCA and Roofline need only a few
+numbers that are easy to measure. They can tell a designer, before building or
+buying anything, whether a workload is too small, too memory-bound, or too
+dependent on the interface to benefit. The extended roofline of Verhelst et
+al.~\cite{verhelst2025rooflines} keeps this simplicity while adding memory
+levels and energy.
+
+\textbf{Good measurement practice.} Gregg and Hazelwood's rule (count the
+transfer, or explain why not) and the warm-up and repetition method of
+Fernandez et al. give a clear recipe for fair CPU--GPU comparisons. We use both
+in our experiment.
 
 \subsection{Shortcomings}
-% Accuracy of the models, assumptions (e.g., no transfer/compute overlap), workload coverage (LLMs vs. small CNNs), hardware generality.
+\textbf{The models miss the overheads that matter most today.} Roofline has no
+term for the CPU--GPU link or for kernel launch cost. LogCA has these terms,
+but treats them as simple fixed or linear costs, and assumes no overlap between
+copying and computing. Fernandez et al. show that the main small-batch cost on
+modern GPUs is the framework (Python, kernel dispatch), which grows with the
+number of layers, not with the data size. This does not fit neatly into $o$ or
+$L$.
+
+\textbf{Workload gaps.} The measurement papers study either old GPU kernels
+(Gregg and Hazelwood, 2011), NLP models on GPUs only (Fernandez et al.), or
+very large LLMs (Na et al.). None of them directly measures small image
+classifiers on CPU \emph{and} GPU, with transfer time included. This is the
+gap our experiment targets.
+
+\textbf{Hardware generality.} Results are tied to the hardware of their time.
+LogCA was validated on accelerators from before 2017; the GPUs in Fernandez et
+al.\ and Na et al.\ are data-center parts. Cloud GPUs such as the ones on
+Colab, and unified-memory designs where the CPU and GPU share memory, may give
+different break-even points.
+
+\textbf{Only time, not energy.} Except for Verhelst et al., the papers focus on
+latency or throughput. A GPU that is slightly faster for a small batch may
+still cost much more energy than the CPU.
 
 \subsection{Future directions}
-% Gaps we found; link to what our experiment tests.
+\begin{itemize}
+  \item \emph{A PCIe roof.} Add the CPU--GPU link as an extra, outermost roof
+        in the Roofline model, in the style of Verhelst et al.'s multi-level
+        rooflines, so that the model can predict the small-batch case.
+  \item \emph{An overhead term per layer.} Extend LogCA's $o$ so that it grows
+        with the number of kernels launched, to capture the framework tax.
+  \item \emph{Overlap and tighter coupling.} Study how pinned memory, CUDA
+        streams, CUDA Graphs, and shared-memory CPU--GPU chips move $g_1$.
+  \item \emph{Energy-aware break-even.} Define a break-even point for energy,
+        not only for time.
+\end{itemize}

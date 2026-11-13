@@ -17,6 +17,7 @@ Team: Wahiba Elhimer, Karim Elnazir. Course: CSCE 4930 (AUC), Fall 2026.
 | Nov 3 | Collaboration via a private GitHub repo (not Overleaf), so both members can work with Claude on the same files. Paper compiled with local LaTeX. `CLAUDE.md` holds shared rules for Claude. |
 | Nov 3 | Private repo created: https://github.com/Wahibaty/gpu-offloading-paper (Karim still to be invited). |
 | Nov 11 | Draft due Nov 12 (guidelines date). Wahiba doing the draft alone. Draft uses 6 papers (Li et al. dropped). Bullet notes per paper + experiment plan in `notes/draft_notes.md`. Experiment plan: MobileNetV3-Small / ResNet-18 / ResNet-50 on Imagenette, batch sweep 1-256, Colab GPU vs CPU. |
+| Nov 13 | Draft completed by Wahiba with Claude: all sections drafted, experiment code + Colab notebook ready, preliminary CPU results in the paper. GPU runs still to do. |
 | Nov 3 | LaTeX skeleton created in `paper/` (acmart sigconf, one file per section, verified `references.bib`). Compiles locally. Roles and schedule in `TEAM_PLAN.md` (names not assigned yet). |
 
 ## Course readings that fit our topic
@@ -40,12 +41,18 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 | E7 | Vellaisamy et al., "Characterizing and Optimizing LLM Inference Workloads on CPU-GPU Coupled Architectures" | 2025 | arXiv:2504.11750 | preprint only, no venue found (backup) | PCIe vs tightly coupled CPU-GPU; small-batch CPU-bound behavior |
 
 ## Experiment status
-Not started.
+- Nov 13: Code ready and tested: `experiment/benchmark.py`, `experiment/analyze.py`, Colab notebook `experiment/gpu_offload_colab.ipynb` (see `experiment/README.md`).
+- Nov 13: Preliminary CPU-only run done on Wahiba's laptop (i5-8279U, PyTorch 2.2.2): `experiment/results/prelim_mac_cpu.csv`. Reported in the draft's Experiment section.
+- NEXT: run the Colab notebook on a T4 GPU to get the GPU numbers and the break-even batch size. Re-run noisy ResNet-50 points (batch 32, 128).
 
 ## Open questions
--
+- Draft was due Nov 12; this draft version was prepared Nov 13. Check with the instructor if it is still accepted.
+- Draft text in `paper/sections/*.tex` was written by Claude from our notes (user asked for it on Nov 13). Rewrite in our own words before the final (course AI policy, Turnitin).
+- Gregg & Hazelwood still summarized from the abstract only; get the full PDF.
+- Paper is 5 pages; final needs 6-9. GPU results + figures should add about 1 page.
 
 ## AI tool use (for the acknowledgment statement)
 - Nov 3: Claude (Anthropic) used to extract requirements from the guidelines and to plan the project.
 - Nov 3: Claude used to search for candidate papers and verify their bibliographic details, and to set up the LaTeX template (structure and comments only, no paper text).
 - Nov 11: Claude used to read the six papers and produce bullet-point reading notes and an experiment plan outline (`notes/draft_notes.md`). Paper text written by the team.
+- Nov 13: Claude used (by Wahiba) to write first-draft text for all paper sections from `notes/draft_notes.md`, write and test the experiment code, run a preliminary CPU benchmark, and make the preliminary figure. Recorded in `paper/sections/ai_statement.tex`.

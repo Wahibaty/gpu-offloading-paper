@@ -28,7 +28,22 @@
   \country{Egypt}}
 
 \begin{abstract}
-% TODO (shared, write last): problem, why it matters, what we surveyed, what the experiment showed.
+% DRAFT (Nov 13): update the last sentences once the Colab GPU results are in.
+GPUs are fast at neural network math, but using one has a cost: the data must
+be copied over PCIe, work must be launched, and results must be copied back.
+For small models and small batches, this cost can cancel the GPU's advantage.
+We survey six papers on this question: two performance models (LogCA and
+Roofline), a recent multi-level roofline study of ML accelerators, and three
+measurement studies on data transfer, framework overhead, and CPU-based LLM
+inference. We find that all of them point to the same idea --- the interface,
+not the accelerator's peak speed, decides when offloading pays off --- but that
+none measures small image classifiers on both CPU and GPU with transfer time
+included. We design an experiment that times CPU and GPU inference (split into
+copy-in, compute, and copy-out) for MobileNetV3-Small, ResNet-18, and
+ResNet-50 at batch sizes from 1 to 256, to find the break-even batch size and
+compare it with the LogCA prediction. This draft reports the design and
+preliminary CPU measurements; the full GPU results will appear in the final
+version.
 \end{abstract}
 
 \keywords{GPU offloading, data transfer, inference latency, LogCA, roofline model}

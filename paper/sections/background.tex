@@ -1,13 +1,44 @@
 \section{Background}
 \label{sec:background}
-% OWNER: Person A (models side)
-% Keep short (about half a page). Only what the reader needs to follow the survey and experiment.
+% OWNER: Person A (models side). DRAFT TEXT (Nov 13) -- reread and rewrite in your own words.
+
 \subsection{Anatomy of a GPU offload}
-% - Steps: host-to-device copy, kernel launch, compute, device-to-host copy, synchronization.
-% - PCIe bandwidth vs. GPU memory bandwidth (cite Li et al.).
+When a program runs a neural network on a discrete GPU, five things happen:
+(1) the input is copied from CPU memory to GPU memory over PCIe
+(\emph{host-to-device}, H2D);
+(2) the CPU \emph{launches} the GPU kernels, one or more per layer;
+(3) the GPU computes;
+(4) the output is copied back (\emph{device-to-host}, D2H); and
+(5) the CPU waits (\emph{synchronizes}) until the GPU is done.
+Only step (3) is the useful work. Steps (1), (2), (4), and (5) are the price of
+using the GPU. PCIe is much slower than the GPU's own memory, so the copies can
+be expensive, and the launch cost is paid again for every layer, no matter how
+small the layer is.
 
 \subsection{The Roofline model}
-% - Arithmetic intensity, memory-bound vs. compute-bound (cite Williams et al.).
+The Roofline model~\cite{williams2009roofline} shows the best speed a program
+can reach on a machine. It uses the \emph{operational (arithmetic) intensity}
+$I$: the number of math operations done per byte moved from memory. The
+reachable performance is
+\[
+  P = \min(P_{\text{peak}},\; B \cdot I),
+\]
+where $P_{\text{peak}}$ is the peak compute speed and $B$ the memory bandwidth.
+Programs with low $I$ are \emph{memory-bound}; programs with high $I$ are
+\emph{compute-bound}. The point where the two limits meet is the
+\emph{ridge point}. For CNN inference, a bigger batch reuses the same weights
+for more images, so $I$ goes up.
 
 \subsection{The LogCA model}
-% - Five parameters: L, o, g, C, A. Break-even granularity g_1 (cite Altaf and Wood).
+LogCA~\cite{altaf2017logca} predicts when an accelerator is worth using. It has
+five parameters: the latency $L$ to move data to the accelerator, the setup
+overhead $o$, the granularity $g$ (how much data is offloaded at once), the
+computational index $C$ (work per byte), and the acceleration $A$ (how much
+faster the accelerator computes, ignoring overheads). The host takes
+$T_0(g) = C_0(g)$, and the accelerator takes
+\[
+  T_1(g) = o(g) + L(g) + \frac{C_0(g)}{A}.
+\]
+The speedup is $T_0/T_1$. The \emph{break-even granularity} $g_1$ is where the
+speedup is exactly 1: below $g_1$ the host is faster. In our experiment, the
+batch size plays the role of $g$.

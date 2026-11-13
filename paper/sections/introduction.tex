@@ -1,10 +1,47 @@
 \section{Introduction}
 \label{sec:intro}
-% OWNER: shared (write after the survey and experiment are drafted)
-% Points to cover:
-% - GPUs offer high parallel throughput for neural network inference.
-% - Offloading has a cost: copying inputs over PCIe, launching kernels, copying results back.
-% - For small models / small batches this fixed cost may cancel the GPU's advantage.
-% - Research question: at what workload size does GPU inference become faster than CPU inference?
-% - Contributions: (1) survey of 6+ papers, (2) cross-paper analysis, (3) our measurements + LogCA/Roofline interpretation.
-% - Paper organization (one sentence).
+% OWNER: shared. DRAFT TEXT (Nov 13) -- please reread and rewrite in your own words before the final.
+
+GPUs can do a huge number of math operations at the same time. This makes
+them a natural choice for running neural networks. But a GPU usually sits on a
+separate card, connected to the CPU by a PCIe link. To use it, the program must
+first copy the input data from CPU memory to GPU memory, then start (launch)
+many small GPU programs called \emph{kernels}, and at the end copy the results
+back. We call this whole process \emph{offloading}.
+
+Each of these steps costs time, and part of that time does not depend on how
+much useful work is done. For a large job, this fixed cost is small compared to
+the time the GPU saves. For a small job --- a small model, or only one or a few
+images at a time --- the fixed cost can be as large as the work itself. In that
+case the GPU may be no faster than the CPU, or even slower. This matters in
+practice, because many real systems (for example, a phone app or a web service
+that answers one user at a time) run small models on small batches.
+
+Several research works describe this problem from different sides. Performance
+models such as LogCA~\cite{altaf2017logca} and the Roofline
+model~\cite{williams2009roofline,verhelst2025rooflines} explain when an
+accelerator can help. Measurement studies show that copying
+data~\cite{gregg2011where} and software overhead~\cite{fernandez2023framework}
+can hide the GPU's advantage, and that in some cases a modern CPU is the better
+choice~\cite{na2024llmcpu}.
+
+In this paper we ask one simple question: \emph{for small pretrained image
+classifiers, at what batch size does running on the GPU become faster than
+running on the CPU, once the cost of moving data over PCIe is counted?}
+
+Our contributions are:
+\begin{itemize}
+  \item A survey of six papers on accelerator performance models and on the
+        real cost of offloading work to a GPU.
+  \item A critical analysis across these papers: what they explain well, what
+        they miss, and what is still open.
+  \item A small experiment on Google Colab that measures CPU time and GPU time
+        (split into copy-in, compute, and copy-out) for three CNNs and batch
+        sizes from 1 to 256, and compares the measured break-even point with
+        the one predicted by LogCA.
+\end{itemize}
+
+Section~\ref{sec:background} gives the needed background,
+Section~\ref{sec:survey} surveys the papers, Section~\ref{sec:analysis}
+analyzes them, Section~\ref{sec:experiment} describes our experiment, and
+Section~\ref{sec:conclusion} concludes.
