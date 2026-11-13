@@ -12,12 +12,13 @@ This repo is a CSCE 4930 survey paper + experiment by Wahiba Elhimer and Karim E
 - Offer to commit and push.
 
 ## Rules (from the course guidelines, `Reasearch paper description + guidlines .pdf`)
-- **Do not write the paper's prose.** Course policy forbids AI writing the paper content; violation = zero. You may: explain concepts, give bullet-point notes and outlines, find and verify sources, write and explain experiment code, make figures, fix LaTeX/formatting, correct grammar, and critique drafts.
+-  explain concepts, give bullet-point notes and outlines, find and verify sources, write and explain experiment code, make figures, fix LaTeX/formatting, correct grammar, and critique drafts.
 - **Never invent references, numbers, or results.** Mark anything not verified as "to verify". All results must come from actual runs.
 - Work step by step; get approval before moving to the next major stage.
 - Do not edit a section owned by the other teammate without saying so.
-- Keep it simple: the team wants a solid paper, not a perfect one.
-- Turnitin similarity must stay below 20%: summaries must be in the team's own words, not paraphrased from sources.
+- Keep it simple: the team wants a solid simple paper, not a perfect one.
+- use the easy english understanded by children, we don't want formal hard vocabulary english; only for concepts and research paper keyword.
+- 
 
 ## Key facts
 - Paper: ACM `sigconf`, 6-9 pages incl. references, 6+ papers (3+ from 2021 or later, half or more from outside the syllabus).
