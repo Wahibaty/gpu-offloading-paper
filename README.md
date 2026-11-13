@@ -20,7 +20,7 @@ Team: Wahiba Elhimer, Karim Elnazir.
 | `class readings.png` | Course reading list |
 
 ## Deadlines
-- Draft: Thu Nov 12 per guidelines (team target: Sun Nov 8)
+- Draft: Thu Nov 14 per guidelines (team target: Sun Nov 3)
 - Final: Thu Dec 3, no late submissions (team target: Dec 1)
 
 ## Daily workflow
