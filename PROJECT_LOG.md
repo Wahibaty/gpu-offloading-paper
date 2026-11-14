@@ -61,3 +61,4 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 - Nov 14: Wahiba rewrote the abstract, introduction, background and survey in her own words. Claude put the text into LaTeX (citations, math) and fixed small typos and one wrong number wording (Na et al.: 65.5% is a latency cut, not '65.5% faster').
 - Nov 14: Abstract, intro, background, survey restored to Wahiba's exact text (no added commas or split sentences). Claude only fixed typos and 4 places that did not match the papers (memory levels, 'mostly', Xeon CPUs, 65.5% latency cut). LogCA background: duplicate speedup paragraph removed, T_0 definition added (Wahiba approved).
 - Nov 14: Verhelst et al. reference updated from arXiv to the published IEEE JSSC version (checked against the official DOI record).
+- Nov 14: Conclusion replaced with Wahiba's own text (typos fixed: break-even; 'almost the same time' -> 'the same time' to match LogCA's g_1 definition).
