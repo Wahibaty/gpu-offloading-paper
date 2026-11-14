@@ -1,112 +1,32 @@
 \section{Literature Survey}
 \label{sec:survey}
-% Text rewritten by Wahiba (Nov 14).
-We divided the six papers we chose into three groups. The first group has
-papers about performance models and when using an accelerator can be useful.
-The second group looks at data transfer and the time it takes. The last group
-is about running small batches on CPUs and GPUs.
+% Text written by Wahiba (Nov 14). Only typos and factual mismatches with the papers corrected.
+
+We divided the six papers we chose into three groups. The first group has papers about performance models and when using an accelerator can be useful. The second group looks at data transfer and the time it takes. And the last group is about running small batches on CPUs and GPUs.
 
 \subsection{Performance models for accelerators}
 % OWNER: Person A
 
 \paragraph{LogCA (Altaf and Wood, 2017).}
-Altaf and Wood~\cite{altaf2017logca} explain that using an accelerator does
-not always make a program faster. They build a high-level model based on LogP,
-which is a model for parallel machines. It has five parameters ($L$, $o$, $g$,
-$C$, and $A$), plus a sixth parameter $\beta$ for kernels where the work grows
-faster than the data size. From the model they get two key points. The first
-one is $g_1$, which is the granularity where the speedup is 1, and the second
-one is $g_{A/2}$, which is the granularity needed to reach half of the peak
-speedup. Their main finding is that $g_1$ depends on the interface costs ($o$
-and $L$) and not on $A$, which means that a faster accelerator cannot fix a
-slow interface. They tested the model on crypto accelerators and GPUs,
-including a discrete NVIDIA GPU connected through PCIe and an integrated AMD
-GPU, and they used kernels such as AES encryption, hashing, matrix
-multiplication, FFT, search, and radix sort. The authors also mention that the
-model does not cover resource contention, caches, or irregular memory access.
-This is the main claim our experiment tests, with batch size as $g$.
+Altaf and Wood~\cite{altaf2017logca}, the authors explain that using an accelerator does not always make a program faster. They build a high-level model based on LogP which is a model for parallel machines and it has five parameters ($L$, $o$, $g$, $C$, and $A$) plus a sixth parameter $\beta$ for kernels where the work grows faster than the data size. From the model they get two key points. The first one is $g_1$ which is the granularity where the speedup is 1, and the second one is $g_{A/2}$ which is the granularity needed to reach half of the peak speedup. Their main finding is that $g_1$ depends mostly on the interface costs ($o$ and $L$) and not on $A$ which means that a faster accelerator cannot fix a slow interface. They tested the model on crypto accelerators and GPUs including a discrete NVIDIA GPU connected through PCIe and an integrated AMD GPU and they used kernels such as AES encryption, hashing, matrix multiplication, FFT, search, and radix sort. The authors also mention that the model does not cover resource contention, caches, or irregular memory access. This is the main claim our experiment tests with batch size as $g$.
 
 \paragraph{Roofline (Williams, Waterman, and Patterson, 2009).}
-Williams et al.~\cite{williams2009roofline} explain how much performance a
-program can reach based on its operational intensity. The model uses a sloped
-line, which represents the memory bandwidth multiplied by the operational
-intensity, and a flat line, which represents the maximum computing speed.
-Together they form a roof, which shows the maximum performance a program can
-reach. They tested the model on four multicore systems (Intel Xeon, AMD
-Opteron X4, Sun UltraSPARC T2+, and IBM Cell) using four different kernels.
-They also added something called \emph{ceilings}, which show other limits that
-can affect performance, like not using SIMD, and help show what can be
-improved. One of their results showed that the ridge point moved from
-1.0~FLOPs/byte on the Opteron X2 to 4.4 on the Opteron X4. This means that the
-newer chip only gives better performance for programs with an operational
-intensity above 1.0. For our work, using bigger batches increases the
-operational intensity of a CNN. But the original model does not include the
-connection between the CPU and the GPU, which is something we discuss more in
-Section~\ref{sec:analysis}.
+Williams et al.~\cite{williams2009roofline}, the authors explain how much performance a program can reach based on its operational intensity. The model uses a sloped line which represents memory bandwidth multiplied by operational intensity and a flat line which represents the maximum computing speed. Together they form a roof which shows the maximum performance a program can reach. They tested the model on four multicore systems Intel Xeon, AMD Opteron X4, Sun UltraSPARC T2+, and IBM Cell using four different kernels. They also added something called ceilings which show other limits that can affect performance like not using SIMD and help show what can be improved. One of their results showed that the ridge point moved from 1.0 FLOPs/byte on the Opteron X2 to 4.4 on the Opteron X4. This means that the newer chip only gives better performance for programs with operational intensity above 1.0. For our work, using bigger batches increases the operational intensity of a CNN. But the original model does not include the connection between CPU and GPU which is something we will discuss more in coming section.
 
 \paragraph{Know Your Rooflines (Verhelst, Benini, and Verma, 2025).}
-Verhelst et al.~\cite{verhelst2025rooflines} study ML accelerators using an
-extended version of the Roofline model. Their main finding is that most of the
-time and energy needed for inference comes from moving data between memory
-levels, and not from doing the actual calculations. They calculate the latency
-based on the slowest part between memory transfer and computation, because
-these two can happen at the same time. But for energy, they add up the energy
-used at all memory levels, because energy cannot overlap in the same way. They
-also explain that the operational intensity is different at each memory level,
-which means that each level has its own roofline, and the slowest one limits
-the performance. Another thing they show is that fully connected layers with
-batch size 1 have low operational intensity at all memory levels. This is
-related to the small workload we are studying. For our work, their model made
-us think that we can also consider PCIe as another memory level, which would
-be the outermost one.
+Verhelst et al.~\cite{verhelst2025rooflines}, the authors study ML accelerators using an extended version of the Roofline model. Their main finding is that most of the time and energy needed for inference comes from moving data between memory levels and not from doing the actual calculations. They calculate the latency based on the slowest part between memory transfer and computation because these two can happen at the same time. But for energy they add the energy used at all memory levels because energy cannot overlap in the same way. They also explain that operational intensity is different at each memory level which means that each level has its own Roofline and the slowest one limits the performance. Another thing they show is that fully connected layers with batch size 1 have low operational intensity at all memory levels. This is related to the small workload we are studying. For our work, their model made us think that we can also consider PCIe as another memory level which would be the outermost one.
 
 \subsection{The cost of moving data to the GPU}
 % OWNER: Person B
 
-\paragraph{Where is the Data? (Gregg and Hazelwood, 2011).}
-Gregg and Hazelwood~\cite{gregg2011where} point out that many comparisons
-between CPUs and GPUs report only the GPU kernel time and ignore where the
-data is. They ran GPU kernels on several platforms with and without the time
-to copy the data. When they counted the copies, the kernels took 2$\times$ to
-50$\times$ longer than the GPU compute alone. They suggest a way to classify
-future CPU/GPU comparisons and a rule: either include the transfer time, or
-explain why it does not matter. For our work, we follow this rule. We time the
-copy-in, compute, and copy-out separately and report the total.
+Gregg and Hazelwood~\cite{gregg2011where} point out that many comparisons between CPUs and GPUs report only the GPU kernel time and ignore where the data is. They ran GPU kernels on several platforms with and without the time to copy the data. When they counted the copies, the kernels took 2$\times$ to 50$\times$ longer than the GPU compute alone. They suggest a way to classify future CPU/GPU comparisons and a rule: either include the transfer time, or explain why it does not matter. For our work, we follow this rule. We time the copy-in, compute, and copy-out separately and report the total.
 % TODO (Person B): get the full PDF via the AUC library and add one concrete kernel example.
 
 \subsection{Small-batch inference on CPUs and GPUs today}
 % OWNER: Person B
 
 \paragraph{The Framework Tax (Fernandez et al., 2023).}
-Fernandez et al.~\cite{fernandez2023framework} show that fewer FLOPs and faster
-GPUs do not always give lower inference latency. A big part of the gap comes
-from the software framework itself. They call this the \emph{framework tax},
-and it grows as GPUs get faster. They tested BERT-Base, ResNet-50, and other
-models on seven GPU generations, from GTX 1080Ti to A100, with PyTorch,
-TorchScript, ONNX Runtime, and CUDA Graphs, at batch sizes from 1 to 128. They
-found two regimes. In the \emph{framework-bound} regime, the CPU that sends the
-work to the GPU is the bottleneck, so the latency stays flat when the batch
-size grows. In the \emph{compute-bound} regime, the latency grows with the
-work. For BERT at batch size 1, the latency was 10.54~ms in PyTorch, 2.56~ms
-with ONNX Runtime, and 2.11~ms with ONNX Runtime plus CUDA Graphs. Above a
-batch size of about 16, the differences between frameworks mostly disappear.
-The A100 was even slower than the older V100 for batch-1 BERT.
-\emph{Link to our work:} for small batches, the overhead ($o$ in LogCA) matters
-more for latency than the actual computation. However, their study only looks
-at GPUs, without explaining when using the CPU would be a better choice.
+Fernandez et al.~\cite{fernandez2023framework} show that fewer FLOPs and faster GPUs do not always give lower inference latency. A big part of the gap comes from the software framework itself. They call this the framework tax and it grows as GPUs get faster. They tested BERT-Base, ResNet-50, and other models on seven GPU generations from GTX 1080Ti to A100 with PyTorch, TorchScript, ONNX Runtime, and CUDA Graphs, at batch sizes from 1 to 128. They found two regimes. In the framework-bound regime, the CPU that sends the work to the GPU is the bottleneck, so the latency stays flat when the batch size grows. In the compute-bound regime, the latency grows with the work. For BERT at batch size 1, the latency was 10.54~ms in PyTorch, 2.56~ms with ONNX Runtime, and 2.11~ms with ONNX Runtime plus CUDA Graphs. Above a batch size of about 16, the differences between frameworks mostly disappear. The A100 was even slower than the older V100 for batch-1 BERT. Link to our work: For small batches, the overhead ($o$ in LogCA) matters more for latency than the actual computation. However, their study only looks at GPUs without explaining when using the CPU would be a better choice.
 
 \paragraph{LLM Inference on CPUs (Na et al., 2024).}
-Na et al.~\cite{na2024llmcpu} study large language models (LLMs) and what
-happens when the model is too big to fit in GPU memory. In this case, part of
-the model needs to stay in CPU memory and be sent to the GPU through PCIe,
-which takes extra time. They wanted to see if using a modern CPU to run the
-model directly could be a better choice. They compared new Intel Xeon CPUs with
-NVIDIA A100 and H100 GPUs. Their results showed that when the model fits in GPU
-memory, the GPU is faster. For example, with OPT-13B at batch size 1, the A100
-cut the latency by 65.5\% compared with the CPU. But when the model does not
-fit in GPU memory, the CPU becomes faster. For OPT-30B, the CPU had 92.1\%
-lower latency than the A100, because the GPU spends most of its time waiting
-for data. This is related to our work because it shows that data transfer can
-decide which device gives better performance. However, they studied large
-language models, while we want to check if the same thing happens with small
-CNN models.
+Na et al.~\cite{na2024llmcpu}, the authors study large language models (LLMs) and what happens when the model is too big to fit in GPU memory. In this case part of the model needs to stay in CPU memory and be sent to the GPU through PCIe which takes extra time. They wanted to see if using a modern CPU to run the model directly could be a better choice. They compared a new and an older Intel Xeon CPU with NVIDIA A100 and H100 GPUs. Their results showed that when the model fits in GPU memory the GPU is faster. For example, with OPT-13B the A100 cut the latency by 65.5\% compared with the CPU. But when the model does not fit in GPU memory the CPU becomes faster. For OPT-30B, the CPU had 92.1\% lower latency than the A100 because the GPU spends most of its time waiting for data. This is related to our work because it shows that data transfer can decide which device gives better performance. However, they studied large language models while we want to check if the same thing happens with small CNN models.

@@ -28,31 +28,10 @@
   \country{Egypt}}
 
 \begin{abstract}
-% DRAFT: abstract written by Wahiba (Nov 14). Update the last sentences once the lab GPU results are in.
-In neural network calculations, GPUs are fast, but using them takes some time
-because of data transmission time: the data first needs to be sent to the GPU,
-then the GPU needs to run the model, and then the results need to be sent back
-to the CPU. This extra time can make using a GPU not really worth it,
-especially for small models.
-For our paper, we chose six different research papers that are related to our
-topic. Two of them are about performance models (LogCA and Roofline), another
-paper is about the roofline at different memory levels in ML accelerators, and
-the last three discuss data transfer, framework overhead, and running LLMs on
-CPUs. After reading these six papers, we noticed that having a fast GPU does
-not always mean that it is going to give us better performance, because the
-time needed to send the data to the GPU and get the results back is also
-important. We also noticed that none of these papers tested small image
-classification models on both CPU and GPU while including the data transfer
-time. So, we decided to try it ourselves. In our experiment, we will measure
-how long inference takes on both processors using three models:
-MobileNetV3-Small, ResNet-18, and ResNet-50. We will also try different batch
-sizes from 1 up to 256. For the GPU we will measure three things: the time to
-send the data, the time to run the model, and the time to bring the results
-back. This will help us find the batch size where using the GPU becomes faster
-than using the CPU. We will also compare our results with the LogCA
-prediction. For now, this draft includes the experiment design and the first
-CPU measurements, and the GPU measurements will be added in the final version
-of the paper.
+% DRAFT: abstract written by Wahiba (Nov 14). Only typos and factual mismatches corrected. Update once the lab GPU results are in.
+In neural network calculations, GPUs are fast but using them takes some time because of data transmission time where data needs to first be sent to the GPU, then the model needs to run it and then the results need to be sent back to the CPU. And this extra time can make using a GPU not really worth it especially for small models.
+
+For our paper, we chose six different research papers that are related to our topic where two of them are about performance models (LogCA and Roofline), the other paper about the different memory levels in ML accelerators, and the last three discuss data transfer, framework overhead, and running LLMs on CPUs. After reading these six papers, we noticed that having fast GPU doesn't always mean that it is going to give us better performance. Because the time needed for data to be sent to GPU and then get results back is also important. We also noticed that none of these papers tested small image classification models on both CPU and GPU while including data transfer time. So, we decided to try it ourselves. In our experiment, we will measure how long inference will take on both processors using three models which are MobileNetV3-Small, ResNet-18, and ResNet-50. Plus, we will try different batch sizes from 1 up to 256. And for GPU we will measure three things: data transfer time, the time to run the model, and the time to bring results back. This will help us find the batch size where using GPU becomes faster than using CPU. And we will also compare our results with LogCA prediction. For now this draft includes the experiment design and the first CPU measurements, and for GPU measurements will be added in the final version of the paper.
 \end{abstract}
 
 \keywords{GPU offloading, data transfer, inference latency, LogCA, roofline model}

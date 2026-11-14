@@ -1,37 +1,13 @@
 \section{Introduction}
 \label{sec:intro}
-% OWNER: shared. Text rewritten by Wahiba (Nov 14).
+% OWNER: shared. Text written by Wahiba (Nov 14). Only typos corrected.
 
-GPUs can do many math operations at the same time, so people often use them
-for running neural networks. But the GPU is located on a separate card and is
-connected to the CPU through PCIe. This means that before running the model,
-the input data needs to be sent from the CPU memory to the GPU memory. Then the
-GPU runs the calculations, and after that the results need to be sent back to
-the CPU. This is what we call \emph{offloading}.
+GPUs can do many math operations at the same time so people often use them for running neural networks. But the GPU is located on a separate card and connected to the CPU through PCIe which means that before running the model the input data needs to be sent from the CPU memory to the GPU memory and then the GPU runs the calculations and after that the results need to be sent back to the CPU. This is what we call process offloading.
 
-All these steps take time. For big tasks, this extra time is usually not a big
-problem, because the GPU saves more time when doing the calculations. But for
-small tasks, like running a small model, this extra time can make a difference,
-and using the GPU might not be faster than the CPU. This can happen in real
-applications like a phone app or a web service, where the system needs to
-respond to one user at a time.
+All these steps take time and for big tasks this extra time is usually not a big problem because the GPU saves more time when doing the calculations. But for small tasks like running a small model this extra time can make difference and using the GPU might not be faster than the CPU. And this can happen in real applications like a phone app or a web service where the system needs to respond to one user at a time.
 
-Some research papers studied this problem, but from different sides.
-LogCA~\cite{altaf2017logca} and Roofline~\cite{verhelst2025rooflines,williams2009roofline}
-are performance models that help us explain when using an accelerator can be
-useful, while other papers looked at how data copying~\cite{gregg2011where} and
-software overhead~\cite{fernandez2023framework} affect GPU performance. The
-final paper showed that in some cases using a modern CPU can be a better
-choice~\cite{na2024llmcpu}.
+Some research papers studied this problem but from different sides. LogCA~\cite{altaf2017logca} and Roofline~\cite{verhelst2025rooflines,williams2009roofline} are performance models that help us explain when using an accelerator can be useful while other papers looked at how data copying~\cite{gregg2011where} and software overhead~\cite{fernandez2023framework} affect GPU performance. And the final paper showed that in some cases using a modern CPU can be a better choice~\cite{na2024llmcpu}.
 
-In this paper we want to answer one main question: \emph{at what batch size
-does running small image classification models on a GPU become faster than
-running them on a CPU, when we also count the time needed to transfer the data
-through PCIe?}
+In this paper we want to answer one main question: at what batch size does running small image classification models on a GPU become faster than running them on a CPU when we also count the time needed to transfer the data through PCIe?
 
-To answer this, we first reviewed the six research papers and compared them to
-see what each paper explains and what is still missing. Then we designed an
-experiment using a computer-lab machine with a separate GPU, where we will test
-three CNN models with batch sizes from 1 to 256. We will measure the CPU
-inference time and the GPU time. After that, we will compare the break-even
-point from our results with the prediction from LogCA.
+To answer this we first reviewed the six research papers and compared them to see what each paper explains and what is still missing and then we designed an experiment using a computer lab machine with a separate GPU where we will test three CNN models with batch sizes from 1 to 256. We will measure the CPU inference time and the GPU time. After that we will compare the break-even point from our results with the prediction from LogCA.
