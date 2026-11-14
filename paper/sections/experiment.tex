@@ -1,87 +1,44 @@
 \section{Experiment}
 \label{sec:experiment}
-% OWNER: Person A. DRAFT TEXT (Nov 13): plan + preliminary CPU results, simple-language pass done. Code: experiment/benchmark.py, experiment/analyze.py, experiment/README.md
+% OWNER: Person A. Text written by Wahiba (Nov 14). Only typos and factual mismatches corrected. Code: experiment/benchmark.py, experiment/analyze.py, experiment/README.md
 
 \subsection{Claim being illustrated}
-We test the main claim of LogCA~\cite{altaf2017logca}: offloading to an
-accelerator is only worth it above a break-even granularity $g_1$, and $g_1$
-depends on the interface costs (overhead $o$ and transfer latency $L$). We
-follow Gregg and Hazelwood~\cite{gregg2011where} and always count the transfer
-time.
+We test the main claim of LogCA~\cite{altaf2017logca} that offloading to an accelerator only makes sense for granularities greater than a break-even granularity $g_1$, which is a function of the interface costs (overhead $o$ and transfer latency $L$). We always count the transfer time as in Gregg and Hazelwood~\cite{gregg2011where}.
 
-\textbf{Research question.} For small pretrained image classifiers, at what
-batch size does GPU inference become faster than CPU inference, when we
-include the CPU$\leftrightarrow$GPU copies? And how much of the GPU time goes
-to copies and overhead instead of compute?
+\paragraph{Research question.} For small pretrained image classifiers, at which batch size does GPU inference become faster than the CPU's, when we include the CPU to GPU copies? Also, how much of the GPU time goes to copies and overhead?
 
-\textbf{Hypotheses.}
+\paragraph{Hypotheses.}
 \begin{itemize}
-  \item \textbf{H1:} At small batches, copies and fixed overhead take a large
-        part of the GPU time, so the GPU is only a little faster or even
-        slower.
-  \item \textbf{H2:} The break-even batch size is larger for smaller models,
-        because they have less compute to hide the overhead.
-  \item \textbf{H3:} The GPU time per image goes down as the batch grows, until
-        the GPU becomes compute-bound.
+  \item \textbf{H1:} When batches are small, copies and fixed overhead take a large amount of the GPU time, so GPU is barely faster or could be slower.
+  \item \textbf{H2:} The break-even batch size is bigger for smaller models, as they have less compute to hide the overhead.
+  \item \textbf{H3:} The GPU time per image goes down as the batch size increases, until the GPU becomes compute bound.
 \end{itemize}
-It is possible that on our lab machine the GPU already wins at batch size 1
-for the larger models. This is still a useful result, because it means $g_1$
-is below one image, and we will report it like that.
+It's also possible that the lab machine's GPU already wins at batch size 1 for larger models. Which is still a useful result, as this means $g_1$ is below one image and this will be reported like that.
 
 \subsection{Setup}
-% NOTE: our code uses CUDA, so it needs an NVIDIA GPU. If the lab machine has no NVIDIA GPU, use the Colab notebook (backup) and change this paragraph.
-\textbf{Hardware.} We use a desktop machine in the university computer lab,
-with a separate GPU connected to the CPU over PCIe. We measure both the CPU and
-the GPU times on this same machine, so the comparison is fair. The exact
-models are: CPU \emph{[to fill in]}, GPU \emph{[to fill in]}, PCIe generation
-\emph{[to fill in]}. The script saves the GPU name and the software versions
-with every result.
-We did the preliminary CPU-only runs on a laptop (Intel Core i5-8279U, 4
-cores, 2.4~GHz), which has no CUDA GPU.
+% TODO: add the lab CPU model, GPU model and PCIe generation once known (the code needs an NVIDIA GPU because it uses CUDA).
+\paragraph{Hardware.} We use a desktop machine in the computer lab, with a separate GPU connected to the CPU over PCIe. We measure the CPU and GPU times on the same lab machine to make sure that the comparison is fair. The script saves the GPU name and the software versions with every result. The preliminary CPU-only runs were done on a laptop (Intel Core i5-8279U, 4 cores, 2.4~GHz), which has no CUDA GPU.
 
-\textbf{Software.} Python with PyTorch and torchvision. The versions are saved
-with every result (the preliminary laptop run used PyTorch 2.2.2).
+\paragraph{Software.} Python with PyTorch and torchvision. The versions are saved with every result (the preliminary laptop run used PyTorch 2.2.2).
 
-\textbf{Models.} We chose three ImageNet-pretrained CNNs from torchvision with
-different sizes: MobileNetV3-Small (very small), ResNet-18 (small), and
-ResNet-50 (medium, also used by Fernandez et al.~\cite{fernandez2023framework}).
+\paragraph{Models.} We chose three ImageNet-pretrained CNNs from torchvision with different sizes: MobileNetV3-Small (very small), ResNet-18 (small), and ResNet-50 (medium, also used by Fernandez et al.~\cite{fernandez2023framework}).
 
-\textbf{Inputs.} Each image is $3\times224\times224$ in 32-bit floats, so we
-copy 602{,}112 bytes per image to the GPU. The output is 1000 class scores, so
-we copy 4{,}000 bytes per image back. The pixel values do not change how long
-a CNN takes, so for timing we use random tensors of this shape. For the final
-paper we plan a short accuracy check on real Imagenette images, to make sure
-the models run correctly.
+\paragraph{Inputs.} Each image is $3\times224\times224$ in 32-bit floats, so we copy 602{,}112 bytes of each image to the GPU. 1000 class scores are outputted, so we copy back 4{,}000 bytes for each image. The values of the pixels do not change the duration of a CNN, so for timing, we use random tensors of this shape. In the final paper we will have a short accuracy check on real Imagenette images, to ensure that the models work properly.
 
 \subsection{Methodology}
-\textbf{Variables.} Independent: batch size (1, 2, 4, \ldots, 256), model,
-and device (CPU or GPU). Dependent: CPU time, and for the GPU the H2D copy
-time, compute time, D2H copy time, and total time. Controlled: same input
-shape, FP32, inference mode (no gradients), same software versions.
 
-\textbf{Timing.} We first run each setting 10 times as a warm-up (to load the
-kernels and fill the caches). Then we time it many times: 50 times on the GPU,
-and fewer times on the CPU for large batches because the CPU is slow. We
-report the median. GPU calls return before the GPU has finished, so we put
-CUDA event timers around each of the three GPU steps and synchronize before we
-read them. The GPU total is the wall-clock time from just before the copy-in
-to just after the copy-out, so it also includes the Python and framework time
-between the steps. We save every single repetition to a CSV file.
+\paragraph{Variables.} Independent: batch size (1, 2, 4, \ldots, 256), model, and (CPU / GPU) device. Dependent: CPU time and for the GPU the H2D copy time, compute time, D2H copy time and total time. Controlled: same input shape, inference mode, same software version, and FP32.
 
-\textbf{Analysis.} From the medians we calculate: the speedup (CPU time divided
-by GPU total time) for each batch size; the measured break-even batch size,
-where the speedup crosses 1; and the part of the GPU time spent on copies and
-overhead. Then we fit a simple LogCA model, with CPU time $c\cdot g$ and GPU
-time $o + (l + c/A)\cdot g$, and we compare its predicted
-$g_1 = o/(c - l - c/A)$ with the measured one. As an extra option, we repeat
-the GPU runs with pinned memory to see how much a faster copy changes $g_1$.
+\paragraph{Timing.} To begin we run each setting 10 times as a warm up (loading the kernels and filling the caches), but only 3 times on the CPU for batch 64 and above. Then we move on timing it many times, which include 50 times on the GPU and 10 times on the CPU due to the CPU being slow. Then we report the median. GPU calls return before the GPU finishes so we put CUDA event timers around each of the three steps of the GPU and synchronize before we read them. The total of GPU is the wall clock time from before copy in to after the copy out, thus it will include Python and framework time between steps. We save every single repetition to a CSV file.
+
+\paragraph{Analysis.} From the medians we calculate: speedup (CPU time divided by GPU total time) for each batch size. The measured break-even batch size where speedup passes 1, and part of GPU time spent on copies and overhead. Then we fit a simple LogCA model, with CPU time $c\cdot g$ and GPU time $o + (l + c/A)\cdot g$, and we compare its predicted $g_1 = o/(c - l - c/A)$ with the measured one. As a bonus option we repeat the runs on the GPU with pinned memory to see how faster copy changes $g_1$.
 
 \subsection{Preliminary results}
 \label{sec:prelim}
-These results are \emph{real but partial}. We have not done the GPU runs on
-the lab machine yet, so this draft only shows the CPU side, measured on the
-laptop (Intel i5-8279U, 4 threads, PyTorch 2.2.2, 5 warm-up and 10 timed runs
-for each setting). Figure~\ref{fig:prelim} shows the CPU time per image.
+
+\textit{Results are real but partial.}
+
+As we have not done GPU runs on our lab machine yet so this only shows the CPU side measured on the laptop (Intel i5-8279U, 4 threads, PyTorch 2.2.2, 5 warm-up runs (3 for batch 64 and above) and 10 timed runs for each setting). Figure~\ref{fig:prelim} shows the CPU time per image.
 
 \begin{figure}[t]
   \centering
@@ -92,26 +49,8 @@ for each setting). Figure~\ref{fig:prelim} shows the CPU time per image.
   \label{fig:prelim}
 \end{figure}
 
-We can already see two things. First, batching helps the CPU only a little.
-When we go from batch 1 to the best batch size, the time per image goes from
-11.2 to 5.1~ms for MobileNetV3-Small (at batch 16), from 32.2 to 24.1~ms for
-ResNet-18 (at batch 32), and from 70.1 to 55.2~ms for ResNet-50 (at batch 4).
-For ResNet-50, the time per image even goes up again at batch 32 and above (83
-to 103~ms). We think this is because the data no longer fits in the CPU
-caches, but we have not checked this yet. ResNet-50 at batch 32 and 128 was
-also noisy (the middle half of the runs spread over 48\% and 32\% of the
-median), so we will run these points again.
-Second, these numbers give the target that the GPU must beat. For example, for
-ResNet-18 the GPU must finish the copy-in, compute, and copy-out in less than
-about 25~ms per image, while copying 602{,}112 bytes per image over PCIe. The
-lab runs will show if it does this already at batch 1 or only at larger
-batches, and this is exactly the break-even point $g_1$. The CPU time grows
-almost linearly with the batch size, so the simple LogCA form
-$T_0(g)=c\cdot g$ looks like a reasonable fit for the CPU side.
+This figure tells us two things. First, batching helps the CPU very little. As when we go from batch 1 to best. The time per image goes from 11.2 to 5.1~ms for MobileNetV3-Small (at batch 16), from 32.2 to 24.1~ms for ResNet-18 (at batch 32), and from 70.1 to 55.2~ms for ResNet-50 (at batch 4). For ResNet-50, the time for each image increases again at batch 32 and higher (83 to 103~ms). We think this is because the data does not fit anymore in the CPU caches, but we have not checked this yet. ResNet-50 at batch 32 and 128 was also noisy (the middle half of the runs spread over 48\% and 32\% of the median), so we will run these points again. Second, these numbers give the target that the GPU must beat. For example, for ResNet-18 the GPU must finish the copy-in, compute, and copy-out in less than about 25~ms per image, while copying 602{,}112 bytes per image over PCIe. The lab runs will show if it does this already at batch 1 or only at larger batches, and this is exactly the break-even point $g_1$. The CPU time grows almost linearly with the batch size, so the simple LogCA form $T_0(g) = c\cdot g$ looks like a reasonable fit for the CPU side.
 
 \subsection{Discussion}
-% For the final: does it support, challenge, or qualify the claim? Compare with the LogCA prediction.
-In the final paper we will discuss if the measured break-even batch sizes agree
-with LogCA, if the copies or the framework overhead take most of the time at
-small batches (Gregg and Hazelwood versus Fernandez et al.), and what this
-means for running small models in practice.
+
+In the final paper we will discuss if the break-even batch sizes we get from our experiment are close to what LogCA predicts and which part takes more time when using small batches, transferring the data or the extra overhead from the framework. We will also compare our findings with the results from Gregg and Hazelwood and Fernandez et al. to understand how these factors affect GPU performance and what this means when running small models in real applications.
