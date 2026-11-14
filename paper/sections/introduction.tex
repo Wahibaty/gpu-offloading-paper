@@ -1,49 +1,37 @@
 \section{Introduction}
 \label{sec:intro}
-% OWNER: shared. DRAFT TEXT (Nov 13), simple-language pass done.
+% OWNER: shared. Text rewritten by Wahiba (Nov 14).
 
-GPUs can do a lot of math operations at the same time, so they are a common
-choice for running neural networks. But a GPU is usually on a separate card,
-and it is connected to the CPU through a PCIe link. To use it, the program
-first copies the input data from CPU memory to GPU memory. Then it starts
-(launches) many small GPU programs called \emph{kernels}. At the end, it
-copies the results back. We call this whole process \emph{offloading}.
+GPUs can do many math operations at the same time, so people often use them
+for running neural networks. But the GPU is located on a separate card and is
+connected to the CPU through PCIe. This means that before running the model,
+the input data needs to be sent from the CPU memory to the GPU memory. Then the
+GPU runs the calculations, and after that the results need to be sent back to
+the CPU. This is what we call \emph{offloading}.
 
-Each of these steps takes time, and part of this time is the same no matter
-how much useful work the GPU does. For a big job, this fixed time is small
-compared to the time the GPU saves. For a small job, like a small model or
-only one or a few images at a time, the fixed time can be as large as the work
-itself. In that case the GPU may be no faster than the CPU, or even slower.
-This matters in practice, because many real systems run small models on small
-batches, for example a phone app or a web service that answers one user at a
-time.
+All these steps take time. For big tasks, this extra time is usually not a big
+problem, because the GPU saves more time when doing the calculations. But for
+small tasks, like running a small model, this extra time can make a difference,
+and using the GPU might not be faster than the CPU. This can happen in real
+applications like a phone app or a web service, where the system needs to
+respond to one user at a time.
 
-Several papers look at this problem from different sides. Performance models
-like LogCA~\cite{altaf2017logca} and the Roofline
-model~\cite{williams2009roofline,verhelst2025rooflines} explain when an
-accelerator can help. Measurement studies show that copying
-data~\cite{gregg2011where} and software overhead~\cite{fernandez2023framework}
-can hide the GPU's advantage, and that in some cases a modern CPU is the better
+Some research papers studied this problem, but from different sides.
+LogCA~\cite{altaf2017logca} and Roofline~\cite{verhelst2025rooflines,williams2009roofline}
+are performance models that help us explain when using an accelerator can be
+useful, while other papers looked at how data copying~\cite{gregg2011where} and
+software overhead~\cite{fernandez2023framework} affect GPU performance. The
+final paper showed that in some cases using a modern CPU can be a better
 choice~\cite{na2024llmcpu}.
 
-In this paper we ask one simple question: \emph{for small pretrained image
-classifiers, at what batch size does running on the GPU become faster than
-running on the CPU, when we also count the time to move data over PCIe?}
+In this paper we want to answer one main question: \emph{at what batch size
+does running small image classification models on a GPU become faster than
+running them on a CPU, when we also count the time needed to transfer the data
+through PCIe?}
 
-What we did in this paper:
-\begin{itemize}
-  \item We surveyed six papers on accelerator performance models and on the
-        real cost of offloading work to a GPU.
-  \item We compared these papers with each other: what they explain well, what
-        they miss, and what is still open.
-  \item We designed a small experiment on a computer-lab machine with a separate
-        GPU. It measures the CPU time and the GPU time (split into copy-in,
-        compute, and copy-out) for three CNNs and batch sizes from 1 to 256.
-        Then it compares the measured break-even point with the one LogCA
-        predicts.
-\end{itemize}
-
-Section~\ref{sec:background} gives the background we need,
-Section~\ref{sec:survey} summarizes the papers, Section~\ref{sec:analysis}
-discusses them, Section~\ref{sec:experiment} describes our experiment, and
-Section~\ref{sec:conclusion} concludes.
+To answer this, we first reviewed the six research papers and compared them to
+see what each paper explains and what is still missing. Then we designed an
+experiment using a computer-lab machine with a separate GPU, where we will test
+three CNN models with batch sizes from 1 to 256. We will measure the CPU
+inference time and the GPU time. After that, we will compare the break-even
+point from our results with the prediction from LogCA.
