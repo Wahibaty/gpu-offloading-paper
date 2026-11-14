@@ -10,7 +10,7 @@ Facts below were checked against the paper text unless marked **(abstract only)*
 |---|---|---|---|
 | 1 | Altaf & Wood, LogCA (ISCA 2017) | course | |
 | 2 | Williams et al., Roofline (CACM 2009) | own | |
-| 3 | Verhelst et al., Know Your Rooflines (JSSC 2025) | course | yes |
+| 3 | Verhelst et al., Know Your Rooflines (JSSC 2025, verified Nov 14: vol. 60(6), pp. 1888-1905, doi:10.1109/JSSC.2025.3553765) | course | yes |
 | 4 | Gregg & Hazelwood, Where is the Data? (ISPASS 2011) | own | |
 | 5 | Fernandez et al., The Framework Tax (EMNLP 2023) | own | yes |
 | 6 | Na et al., LLM Inference on CPUs (IISWC 2024) | own | yes |
