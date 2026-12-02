@@ -22,6 +22,7 @@ python analyze.py results/lab.csv --outdir figures/lab
 Then `git add results figures && git commit -m "Lab GPU results" && git push`.
 **Write down for the paper:** CPU model (`lscpu` on Linux, or Task Manager on Windows), GPU model, PCIe generation if known.
 Close other programs while it runs; it affects the timings.
+If the GPU has little memory, some big batches may print `GPU SKIPPED: out of memory`. That is fine: the run goes on, and the skipped points are listed in `results/lab.csv.skipped.txt` (say so in the paper).
 
 ## Running on Colab (backup, about 20 min)
 1. Go to https://colab.research.google.com -> File -> Upload notebook -> `gpu_offload_colab.ipynb`.

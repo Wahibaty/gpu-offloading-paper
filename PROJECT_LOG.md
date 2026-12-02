@@ -45,6 +45,7 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 - Nov 13: Code ready and tested: `experiment/benchmark.py`, `experiment/analyze.py`, Colab notebook `experiment/gpu_offload_colab.ipynb` (see `experiment/README.md`).
 - Nov 13: Preliminary CPU-only run done on Wahiba's laptop (i5-8279U, PyTorch 2.2.2): `experiment/results/prelim_mac_cpu.csv`. Reported in the draft's Experiment section.
 - NEXT: run on the lab machine (steps in `experiment/README.md`) to get the GPU numbers and the break-even batch size. Re-run noisy ResNet-50 points (batch 32, 128).
+- Dec 2: Windows lab PC checked (i7-14700, NVIDIA RTX A400 4 GB that also drives the screen). Wahiba chose to run on the Linux lab PC instead (free at 1 pm). Small GPU memory may not fit ResNet-50 at big batches, so `benchmark.py` now skips a GPU point that runs out of memory, lists it in `<out>.skipped.txt`, and keeps going; `analyze.py` leaves those points out of the break-even and the LogCA fit. Syntax-checked only; first real test is the Linux run.
 
 ## Open questions
 - Draft was due Nov 12; this draft version was prepared Nov 13. Check with the instructor if it is still accepted.
@@ -63,3 +64,4 @@ Verified means the title, authors, venue and DOI were checked against a publishe
 - Nov 14: Verhelst et al. reference updated from arXiv to the published IEEE JSSC version (checked against the official DOI record).
 - Nov 14: Conclusion replaced with Wahiba's own text (typos fixed: break-even; 'almost the same time' -> 'the same time' to match LogCA's g_1 definition).
 - Nov 15: Critical Analysis and Experiment replaced with Wahiba's own text. Claude fixed typos and wording that did not match the papers or the code (e.g. g_1 'only' -> 'mostly', 'therefore' -> 'and', CPU reps = 10 for all batches, CPU warm-up 3 for batch >= 64).
+- Dec 2: Claude used (by Wahiba) to check what is left before the final, check the lab PC, and add the out-of-memory skip to `benchmark.py` and `analyze.py`. No paper text or results changed.

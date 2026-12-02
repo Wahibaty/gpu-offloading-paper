@@ -11,6 +11,9 @@ What it computes (per model and batch size, using the MEDIAN of the repetitions)
         GPU:  T1(g) = o + (l + c/A) * g           (fixed overhead o, per-image copy l, faster compute c/A)
     from which LogCA predicts g1 = o / (c - l - c/A)
 
+GPU points that were skipped because they did not fit in GPU memory have no GPU
+rows; they show up as empty GPU columns and are left out of the break-even and the fit.
+
 Usage:
   python analyze.py results_colab.csv --outdir figures
 """
@@ -45,6 +48,9 @@ def summarize(df):
 
 def measured_break_even(sub):
     """Smallest batch where speedup >= 1, interpolated on log2(batch)."""
+    sub = sub.dropna(subset=["speedup"])
+    if sub.empty:
+        return "no GPU data"
     b, sp = sub.batch.values, sub.speedup.values
     if sp[0] >= 1:
         return f"<= {b[0]}"
@@ -57,6 +63,9 @@ def measured_break_even(sub):
 
 
 def logca_fit(sub):
+    sub = sub.dropna(subset=["gpu_total_ms"])
+    if len(sub) < 2:
+        return dict(c_ms_per_img=np.nan, o_ms=np.nan, l_ms_per_img=np.nan, A=np.nan, g1_pred=np.nan)
     g = sub.batch.values.astype(float)
     c = np.sum(g * sub.cpu_ms) / np.sum(g * g)                 # CPU: slope through origin
     slope_gpu, o = np.polyfit(g, sub.gpu_total_ms, 1)          # GPU: o + slope * g
@@ -112,7 +121,7 @@ def main():
     # Figure 3: GPU time breakdown for each model (stacked bars)
     fig, axes = plt.subplots(1, len(models), figsize=(7, 2.3), sharey=False)
     for ax, m in zip(np.atleast_1d(axes), models):
-        sub = s[s.model == m]
+        sub = s[s.model == m].dropna(subset=["gpu_total_ms"])
         x = np.arange(len(sub))
         other = (sub.gpu_total_ms - sub.gpu_h2d_ms - sub.gpu_compute_ms - sub.gpu_d2h_ms).clip(lower=0)
         parts = [("H2D copy", sub.gpu_h2d_ms), ("compute", sub.gpu_compute_ms),

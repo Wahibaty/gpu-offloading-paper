@@ -26,6 +26,9 @@ Timing notes:
     on real Imagenette images, to show the models work correctly.)
   * Input copies use normal (pageable) CPU memory by default, which is what a
     simple PyTorch program does. --pinned uses pinned memory (faster copies).
+  * If a batch does not fit in GPU memory, that GPU point is skipped (no rows in
+    the CSV) and written to <out>.skipped.txt, and the run goes on. This happens
+    on GPUs with little memory (e.g. 4 GB) for ResNet-50 at large batches.
 """
 
 import argparse
@@ -119,9 +122,11 @@ def main():
         torch.set_num_threads(a.threads)
     has_gpu = torch.cuda.is_available()
     gpu_name = torch.cuda.get_device_name(0) if has_gpu else "none"
+    gpu_mem_gb = (torch.cuda.get_device_properties(0).total_memory / 2**30) if has_gpu else 0
     info = dict(
         torch=torch.__version__, cpu=platform.processor() or platform.machine(),
-        cpu_threads=torch.get_num_threads(), gpu=gpu_name, pinned=a.pinned,
+        cpu_threads=torch.get_num_threads(), gpu=gpu_name,
+        gpu_mem_gb=round(gpu_mem_gb, 2), pinned=a.pinned,
     )
     print("Environment:", info)
 
@@ -132,6 +137,7 @@ def main():
     w = csv.DictWriter(f, fieldnames=fields)
     if new:
         w.writeheader()
+    skipped_path = a.out + ".skipped.txt"
 
     for name in a.models:
         model = build_model(name, a.pretrained)
@@ -156,17 +162,31 @@ def main():
 
             if has_gpu:
                 model_gpu = model.to("cuda")
-                rows = time_gpu(model_gpu, x, a.warmup, a.reps)
+                try:
+                    rows = time_gpu(model_gpu, x, a.warmup, a.reps)
+                except torch.cuda.OutOfMemoryError:
+                    # The batch does not fit in GPU memory: skip this GPU point, keep going.
+                    torch.cuda.synchronize()
+                    torch.cuda.empty_cache()
+                    msg = f"{name} batch={b}: GPU out of memory ({gpu_name}, {gpu_mem_gb:.1f} GB)"
+                    print(f"{name:20s} b={b:4d} GPU SKIPPED: out of memory")
+                    with open(skipped_path, "a") as sf:
+                        sf.write(msg + "\n")
+                    rows = []
                 for r, (h, c, d, tot) in enumerate(rows):
                     w.writerow({**base, "device": "gpu", "rep": r, "h2d_ms": h,
                                 "compute_ms": c, "d2h_ms": d, "total_ms": tot})
-                med = statistics.median([r[3] for r in rows])
-                medh = statistics.median([r[0] for r in rows])
-                print(f"{name:20s} b={b:4d} GPU median total {med:9.2f} ms (H2D {medh:.2f} ms)")
+                if rows:
+                    med = statistics.median([r[3] for r in rows])
+                    medh = statistics.median([r[0] for r in rows])
+                    print(f"{name:20s} b={b:4d} GPU median total {med:9.2f} ms (H2D {medh:.2f} ms)")
                 model = model_gpu.to("cpu")
+                torch.cuda.empty_cache()
             f.flush()
     f.close()
     print("Saved", a.out)
+    if os.path.exists(skipped_path):
+        print("Some GPU points did not fit in memory; see", skipped_path)
 
 
 if __name__ == "__main__":
