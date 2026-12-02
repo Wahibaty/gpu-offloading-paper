@@ -7,6 +7,12 @@
 | `analyze.py` | Medians, speedup, break-even batch size, LogCA fit, and 3 figures (PDF). |
 | `results/prelim_mac_cpu.csv` | Preliminary CPU-only run on Wahiba's laptop (Intel i5-8279U, PyTorch 2.2.2). No GPU there. |
 | `figures/prelim/` | Output of `analyze.py` on the preliminary run. |
+| `results/results_colab.csv` | Main run (Dec 2) on Colab: Tesla T4 GPU + Intel Xeon 2.0 GHz CPU (PyTorch used 1 CPU thread), PyTorch 2.14.1+cu130. CPU and GPU, all points, none skipped. |
+| `figures/colab/` | Output of `analyze.py` on the Colab run. |
+| `results/lab_i7_cpu.csv` | CPU-only run (Dec 2) on the Linux lab PC: Intel i7-13700, 16 threads, PyTorch 2.15.0+cpu. Its GPU is AMD (no CUDA), so CPU only. |
+| `figures/lab_i7_cpu/` | Output of `analyze.py` on the lab i7 run. |
+| `combine.py` | Puts the lab i7 CPU times next to the Colab T4 GPU times (two different machines). Speedup, break-even, 1 figure. |
+| `figures/i7_vs_t4/` | Output of `combine.py`. |
 
 ## Running on the computer-lab machine (main plan, about 20-30 min)
 Needs a machine with an NVIDIA GPU. In a terminal on the lab machine:

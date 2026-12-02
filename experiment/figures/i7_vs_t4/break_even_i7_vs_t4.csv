@@ -1,0 +1,4 @@
+model,g1_vs_i7
+mobilenet_v3_small,<= 1
+resnet18,<= 1
+resnet50,<= 1
