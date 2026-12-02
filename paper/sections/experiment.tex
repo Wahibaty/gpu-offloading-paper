@@ -16,7 +16,10 @@ We test the main claim of LogCA~\cite{altaf2017logca} that offloading to an acce
 It's also possible that the lab machine's GPU already wins at batch size 1 for larger models. Which is still a useful result, as this means $g_1$ is below one image and this will be reported like that.
 
 \subsection{Setup}
-% TODO: add the lab CPU model, GPU model and PCIe generation once known (the code needs an NVIDIA GPU because it uses CUDA).
+% TODO (Wahiba, Dec 2): the "Hardware" text below is now out of date. The lab PC has an AMD GPU (no CUDA), so:
+%   GPU runs: Google Colab, NVIDIA Tesla T4 (15 GB) + Intel Xeon 2.0 GHz CPU (PyTorch used 1 CPU thread), PyTorch 2.14.1+cu130.
+%   Strong-CPU runs: Linux lab PC, Intel Core i7-13700 (16 threads), PyTorch 2.15.0 (CPU build).
+%   So the i7 vs T4 comparison uses two different machines. See notes/final_results_notes.md.
 \paragraph{Hardware.} We use a desktop machine in the computer lab, with a separate GPU connected to the CPU over PCIe. We measure the CPU and GPU times on the same lab machine to make sure that the comparison is fair. The script saves the GPU name and the software versions with every result. The preliminary CPU-only runs were done on a laptop (Intel Core i5-8279U, 4 cores, 2.4~GHz), which has no CUDA GPU.
 
 \paragraph{Software.} Python with PyTorch and torchvision. The versions are saved with every result (the preliminary laptop run used PyTorch 2.2.2).
@@ -50,6 +53,50 @@ As we have not done GPU runs on our lab machine yet so this only shows the CPU s
 \end{figure}
 
 This figure tells us two things. First, batching helps the CPU very little. As when we go from batch 1 to best. The time per image goes from 11.2 to 5.1~ms for MobileNetV3-Small (at batch 16), from 32.2 to 24.1~ms for ResNet-18 (at batch 32), and from 70.1 to 55.2~ms for ResNet-50 (at batch 4). For ResNet-50, the time for each image increases again at batch 32 and higher (83 to 103~ms). We think this is because the data does not fit anymore in the CPU caches, but we have not checked this yet. ResNet-50 at batch 32 and 128 was also noisy (the middle half of the runs spread over 48\% and 32\% of the median), so we will run these points again. Second, these numbers give the target that the GPU must beat. For example, for ResNet-18 the GPU must finish the copy-in, compute, and copy-out in less than about 25~ms per image, while copying 602{,}112 bytes per image over PCIe. The lab runs will show if it does this already at batch 1 or only at larger batches, and this is exactly the break-even point $g_1$. The CPU time grows almost linearly with the batch size, so the simple LogCA form $T_0(g) = c\cdot g$ looks like a reasonable fit for the CPU side.
+
+\subsection{Results}
+\label{sec:results}
+% Numbers: experiment/figures/i7_vs_t4/summary_i7_vs_t4.csv and experiment/figures/colab/ (Dec 2 runs).
+% TODO (Wahiba): write the text for this subsection in your own words. Points to cover are in notes/final_results_notes.md.
+
+\begin{table}[t]
+  \caption{Speedup of the T4 GPU (total time, copies included) over the CPU.
+  Above 1 means the GPU is faster. Main numbers use the lab i7 CPU; numbers in
+  brackets use the Colab CPU (1 thread).}
+  \label{tab:results}
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    Batch & MobileNetV3-S & ResNet-18 & ResNet-50 \\
+    \midrule
+    1   & 1.04 (1.7)  & 2.5 (17.7) & 3.1 (16.0) \\
+    8   & 1.3 (7.6)   & 4.4 (34.9) & 4.5 (29.7) \\
+    32  & 2.6 (16.5)  & 6.8 (51.6) & 9.9 (47.4) \\
+    256 & 6.7 (44.0)  & 9.8 (66.4) & 10.3 (61.9) \\
+    \midrule
+    Measured $g_1$ (i7)       & $\approx 1$ & $<1$ & $<1$ \\
+    LogCA $g_1$ (i7)          & 2.1  & 0.22 & 0.09 \\
+    Copy share, batch 1       & 5\%  & 9\%  & 4\% \\
+    Copy share, batch 256     & 40\% & 14\% & 4\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/speedup_i7_vs_t4.pdf}
+  \caption{Speedup of the T4 GPU over the lab i7 CPU (solid) and over the
+  Colab CPU (dotted) vs.\ batch size. The dotted black line is speedup = 1.}
+  \label{fig:speedup}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/t4_gpu_breakdown.pdf}
+  \caption{Where the T4 GPU time goes, for each model and batch size: copy in
+  (H2D), compute, copy out (D2H), and other time.}
+  \label{fig:breakdown}
+\end{figure*}
 
 \subsection{Discussion}
 
