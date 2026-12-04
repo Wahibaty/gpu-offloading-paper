@@ -1,5 +1,7 @@
 # Optional rerun on the Windows lab PC (i7-14700 + NVIDIA RTX A400 4 GB)
 
+**Status (Dec 4, later):** tried on the Architecture Lab Windows PC. CUDA is turned off for the RTX A400 by the lab settings (NVIDIA Control Panel "CUDA - GPUs" resets to None), so no GPU run was possible. This plan applies only if lab IT turns CUDA on.
+
 Written Dec 4. Nothing here has been run yet. No results below; only the plan.
 
 ## 1. Do we need it?
