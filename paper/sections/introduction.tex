@@ -1,6 +1,6 @@
 \section{Introduction}
 \label{sec:intro}
-% OWNER: shared. Text written by Wahiba (Nov 14). Only typos corrected.
+% OWNER: shared. Text written by Wahiba (Nov 14). Only typos corrected. Dec 4: last paragraph changed to past tense and to the real setup (Claude, at Wahiba's request).
 
 GPUs can do many math operations at the same time so people often use them for running neural networks. But the GPU is located on a separate card and connected to the CPU through PCIe which means that before running the model the input data needs to be sent from the CPU memory to the GPU memory and then the GPU runs the calculations and after that the results need to be sent back to the CPU. This is what we call process offloading.
 
@@ -10,4 +10,4 @@ Some research papers studied this problem but from different sides. LogCA~\cite{
 
 In this paper we want to answer one main question: at what batch size does running small image classification models on a GPU become faster than running them on a CPU when we also count the time needed to transfer the data through PCIe?
 
-To answer this we first reviewed the six research papers and compared them to see what each paper explains and what is still missing and then we designed an experiment using a computer lab machine with a separate GPU where we will test three CNN models with batch sizes from 1 to 256. We will measure the CPU inference time and the GPU time. After that we will compare the break-even point from our results with the prediction from LogCA.
+To answer this we first reviewed the six research papers and compared them to see what each paper explains and what is still missing and then we designed an experiment where we tested three CNN models with batch sizes from 1 to 256. We measured the CPU inference time on a lab machine and the GPU time on an NVIDIA GPU in Google Colab. After that we compared the break-even point from our results with the prediction from LogCA.

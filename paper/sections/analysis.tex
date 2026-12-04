@@ -16,7 +16,7 @@ The extended roofline of Verhelst et al.~\cite{verhelst2025rooflines} is also si
 
 \paragraph{Workload gaps.} The measurement papers study NLP models on GPUs only (Fernandez et al.), very large LLMs (Na et al.), or old GPU kernels (Gregg and Hazelwood, 2011). None of these papers directly measures small image classification models on the CPU and the GPU including the transfer time. Therefore, this is the gap our experiments look for.
 
-\paragraph{Hardware generality.} The results depend on the hardware of their time. LogCA was tested on accelerators before 2017, and GPUs in Fernandez et al. and Na et al. are data center GPUs. Smaller desktop and cloud GPUs, like the one in our lab, may give different results. Additionally, different break-even points could be achieved by unified memory designs where CPU and GPU share memory.
+\paragraph{Hardware generality.} The results depend on the hardware of their time. LogCA was tested on accelerators before 2017, and GPUs in Fernandez et al. and Na et al. are data center GPUs. Smaller desktop and cloud GPUs, like the T4 we used, may give different results. Additionally, different break-even points could be achieved by unified memory designs where CPU and GPU share memory.
 
 \paragraph{Only time, not energy.} The papers focus on latency or throughput, other than Verhelst et al. A GPU that's faster for a small batch could still use much more energy than a CPU.
 

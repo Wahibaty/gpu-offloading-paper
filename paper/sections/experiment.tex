@@ -1,6 +1,8 @@
 \section{Experiment}
 \label{sec:experiment}
-% OWNER: Person A. Text written by Wahiba (Nov 14). Only typos and factual mismatches corrected. Code: experiment/benchmark.py, experiment/analyze.py, experiment/README.md
+% OWNER: Person A. Claim, hypotheses, models, inputs, timing: text written by Wahiba (Nov 14), only typos and factual mismatches corrected.
+% Dec 4: Hardware, Software, Inputs (last sentences), Analysis (last sentence), Results and Discussion were written by Claude at Wahiba's request, in the style of her text, from the Dec 2 runs. Review before submitting.
+% Code: experiment/benchmark.py, experiment/analyze.py, experiment/combine.py. Numbers: experiment/figures/colab/, experiment/figures/lab_i7_cpu/, experiment/figures/i7_vs_t4/.
 
 \subsection{Claim being illustrated}
 We test the main claim of LogCA~\cite{altaf2017logca} that offloading to an accelerator only makes sense for granularities greater than a break-even granularity $g_1$, which is a function of the interface costs (overhead $o$ and transfer latency $L$). We always count the transfer time as in Gregg and Hazelwood~\cite{gregg2011where}.
@@ -13,56 +15,55 @@ We test the main claim of LogCA~\cite{altaf2017logca} that offloading to an acce
   \item \textbf{H2:} The break-even batch size is bigger for smaller models, as they have less compute to hide the overhead.
   \item \textbf{H3:} The GPU time per image goes down as the batch size increases, until the GPU becomes compute bound.
 \end{itemize}
-It's also possible that the lab machine's GPU already wins at batch size 1 for larger models. Which is still a useful result, as this means $g_1$ is below one image and this will be reported like that.
+It's also possible that the GPU already wins at batch size 1 for larger models. Which is still a useful result, as this means $g_1$ is below one image and this will be reported like that.
 
 \subsection{Setup}
-% TODO (Wahiba, Dec 2): the "Hardware" text below is now out of date. The lab PC has an AMD GPU (no CUDA), so:
-%   GPU runs: Google Colab, NVIDIA Tesla T4 (15 GB) + Intel Xeon 2.0 GHz CPU (PyTorch used 1 CPU thread), PyTorch 2.14.1+cu130.
-%   Strong-CPU runs: Linux lab PC, Intel Core i7-13700 (16 threads), PyTorch 2.15.0 (CPU build).
-%   So the i7 vs T4 comparison uses two different machines. See notes/final_results_notes.md.
-\paragraph{Hardware.} We use a desktop machine in the computer lab, with a separate GPU connected to the CPU over PCIe. We measure the CPU and GPU times on the same lab machine to make sure that the comparison is fair. The script saves the GPU name and the software versions with every result. The preliminary CPU-only runs were done on a laptop (Intel Core i5-8279U, 4 cores, 2.4~GHz), which has no CUDA GPU.
+\paragraph{Hardware.} Our plan was to measure the CPU and the GPU on the same lab machine. But the Linux lab machine has an AMD GPU (Radeon RX 6400/6500 XT), and our code needs an NVIDIA GPU with CUDA. So we used two machines. The GPU runs were done on Google Colab with an NVIDIA Tesla T4 GPU (15~GB) connected over PCIe. The same Colab machine also gave us CPU times (Intel Xeon 2.0~GHz), but PyTorch used only 1 CPU thread there, so this CPU is very weak. Because of that we also ran the CPU part on the Linux lab machine, which has a strong desktop CPU (Intel Core i7-13700, PyTorch used 16 threads). Our main comparison is the lab i7 CPU against the Colab T4 GPU. This is not one real computer. It shows what would happen if a computer had this CPU and this GPU together. We also report the Colab CPU, because it is the only comparison where the CPU and the GPU are in the same machine. We do not know the PCIe generation of the Colab machine. The first CPU-only test was done on a laptop (Intel Core i5-8279U, 4 cores, 2.4~GHz), which has no CUDA GPU.
 
-\paragraph{Software.} Python with PyTorch and torchvision. The versions are saved with every result (the preliminary laptop run used PyTorch 2.2.2).
+\paragraph{Software.} Python with PyTorch and torchvision. The versions are saved with every result. The Colab run used PyTorch 2.14.1 (CUDA build), the lab i7 run used PyTorch 2.15.0 (CPU build), and the laptop run used PyTorch 2.2.2.
 
 \paragraph{Models.} We chose three ImageNet-pretrained CNNs from torchvision with different sizes: MobileNetV3-Small (very small), ResNet-18 (small), and ResNet-50 (medium, also used by Fernandez et al.~\cite{fernandez2023framework}).
 
-\paragraph{Inputs.} Each image is $3\times224\times224$ in 32-bit floats, so we copy 602{,}112 bytes of each image to the GPU. 1000 class scores are outputted, so we copy back 4{,}000 bytes for each image. The values of the pixels do not change the duration of a CNN, so for timing, we use random tensors of this shape. In the final paper we will have a short accuracy check on real Imagenette images, to ensure that the models work properly.
+\paragraph{Inputs.} Each image is $3\times224\times224$ in 32-bit floats, so we copy 602{,}112 bytes of each image to the GPU. 1000 class scores are outputted, so we copy back 4{,}000 bytes for each image. The values of the pixels do not change the duration of a CNN, so for timing, we use random tensors of this shape. We only measure time, so we did not check the accuracy of the models on real images.
 
 \subsection{Methodology}
 
-\paragraph{Variables.} Independent: batch size (1, 2, 4, \ldots, 256), model, and (CPU / GPU) device. Dependent: CPU time and for the GPU the H2D copy time, compute time, D2H copy time and total time. Controlled: same input shape, inference mode, same software version, and FP32.
+\paragraph{Variables.} Independent: batch size (1, 2, 4, \ldots, 256), model, and (CPU / GPU) device. Dependent: CPU time and for the GPU the H2D copy time, compute time, D2H copy time and total time. Controlled: same input shape, inference mode, and FP32. The software version is the same inside each machine, but not between the two machines.
 
 \paragraph{Timing.} To begin we run each setting 10 times as a warm up (loading the kernels and filling the caches), but only 3 times on the CPU for batch 64 and above. Then we move on timing it many times, which include 50 times on the GPU and 10 times on the CPU due to the CPU being slow. Then we report the median. GPU calls return before the GPU finishes so we put CUDA event timers around each of the three steps of the GPU and synchronize before we read them. The total of GPU is the wall clock time from before copy in to after the copy out, thus it will include Python and framework time between steps. We save every single repetition to a CSV file.
 
-\paragraph{Analysis.} From the medians we calculate: speedup (CPU time divided by GPU total time) for each batch size. The measured break-even batch size where speedup passes 1, and part of GPU time spent on copies and overhead. Then we fit a simple LogCA model, with CPU time $c\cdot g$ and GPU time $o + (l + c/A)\cdot g$, and we compare its predicted $g_1 = o/(c - l - c/A)$ with the measured one. As a bonus option we repeat the runs on the GPU with pinned memory to see how faster copy changes $g_1$.
+\paragraph{Analysis.} From the medians we calculate: speedup (CPU time divided by GPU total time) for each batch size. The measured break-even batch size where speedup passes 1, and part of GPU time spent on copies and overhead. Then we fit a simple LogCA model, with CPU time $c\cdot g$ and GPU time $o + (l + c/A)\cdot g$, and we compare its predicted $g_1 = o/(c - l - c/A)$ with the measured one. For the fit we use the lab i7 CPU times and the T4 GPU times. We did not have time to repeat the GPU runs with pinned memory, so we leave it for future work.
 
-\subsection{Preliminary results}
+\subsection{First CPU test on a laptop}
 \label{sec:prelim}
 
-\textit{Results are real but partial.}
-
-As we have not done GPU runs on our lab machine yet so this only shows the CPU side measured on the laptop (Intel i5-8279U, 4 threads, PyTorch 2.2.2, 5 warm-up runs (3 for batch 64 and above) and 10 timed runs for each setting). Figure~\ref{fig:prelim} shows the CPU time per image.
+Before the main runs, we tested the code on the CPU of a laptop (Intel i5-8279U, 4 threads, PyTorch 2.2.2, 5 warm-up runs (3 for batch 64 and above) and 10 timed runs for each setting). Figure~\ref{fig:prelim} shows the CPU time per image.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/prelim_cpu_time_per_image.pdf}
-  \caption{Preliminary CPU-only result (laptop, Intel i5-8279U): median
-  inference time per image vs.\ batch size. GPU curves will be added from the
-  lab-machine runs.}
+  \caption{First CPU-only test (laptop, Intel i5-8279U): median
+  inference time per image vs.\ batch size. The GPU results are in
+  Section~\ref{sec:results}.}
   \label{fig:prelim}
 \end{figure}
 
-This figure tells us two things. First, batching helps the CPU very little. As when we go from batch 1 to best. The time per image goes from 11.2 to 5.1~ms for MobileNetV3-Small (at batch 16), from 32.2 to 24.1~ms for ResNet-18 (at batch 32), and from 70.1 to 55.2~ms for ResNet-50 (at batch 4). For ResNet-50, the time for each image increases again at batch 32 and higher (83 to 103~ms). We think this is because the data does not fit anymore in the CPU caches, but we have not checked this yet. ResNet-50 at batch 32 and 128 was also noisy (the middle half of the runs spread over 48\% and 32\% of the median), so we will run these points again. Second, these numbers give the target that the GPU must beat. For example, for ResNet-18 the GPU must finish the copy-in, compute, and copy-out in less than about 25~ms per image, while copying 602{,}112 bytes per image over PCIe. The lab runs will show if it does this already at batch 1 or only at larger batches, and this is exactly the break-even point $g_1$. The CPU time grows almost linearly with the batch size, so the simple LogCA form $T_0(g) = c\cdot g$ looks like a reasonable fit for the CPU side.
+This figure tells us that batching helps the CPU very little. When we go from batch 1 to the best batch, the time per image goes from 11.2 to 5.1~ms for MobileNetV3-Small (at batch 16), from 32.2 to 24.1~ms for ResNet-18 (at batch 32), and from 70.1 to 55.2~ms for ResNet-50 (at batch 4). For ResNet-50, the time for each image increases again at batch 32 and higher (83 to 103~ms). We think this is because the data does not fit anymore in the CPU caches, but we have not checked this. ResNet-50 at batch 32 and 128 was also noisy on the laptop (the middle half of the runs spread over 48\% and 32\% of the median). We did not run these points again on the laptop, because the main CPU results come from the lab i7 (Section~\ref{sec:results}), where the runs were much more stable.
 
 \subsection{Results}
 \label{sec:results}
-% Numbers: experiment/figures/i7_vs_t4/summary_i7_vs_t4.csv and experiment/figures/colab/ (Dec 2 runs).
-% TODO (Wahiba): write the text for this subsection in your own words. Points to cover are in notes/final_results_notes.md.
+
+Table~\ref{tab:results} and Figure~\ref{fig:speedup} show the speedup of the T4 GPU over the CPU. All 27 settings (3 models and 9 batch sizes) worked and none of them ran out of GPU memory.
+
+\paragraph{The GPU wins at every batch size.} Against the lab i7 CPU, the GPU is faster for all three models even at batch 1. But the size of the win is very different. For MobileNetV3-Small at batch 1 the two are almost the same: the CPU takes 5.30~ms and the GPU takes 5.12~ms in total, so the speedup is only 1.04. The middle half of the runs is 5.23 to 5.36~ms on the CPU and 5.01 to 5.22~ms on the GPU, so we can call this a tie. For ResNet-18 the GPU is 2.5$\times$ faster and for ResNet-50 it is 3.1$\times$ faster at batch 1. When the batch gets bigger the speedup grows, and at batch 256 it reaches 6.7$\times$ (MobileNetV3-Small), 9.8$\times$ (ResNet-18) and 10.3$\times$ (ResNet-50). So the measured break-even batch size $g_1$ is about 1 for MobileNetV3-Small and below 1 for the two ResNets.
+
+\paragraph{The CPU we compare with changes the answer a lot.} Against the Colab CPU (1 thread) the same GPU looks 1.7 to 17.7$\times$ faster at batch 1 and 44 to 66$\times$ faster at batch 256. The GPU times are the same in both comparisons, so this big gap comes only from the CPU side.
 
 \begin{table}[t]
   \caption{Speedup of the T4 GPU (total time, copies included) over the CPU.
   Above 1 means the GPU is faster. Main numbers use the lab i7 CPU; numbers in
-  brackets use the Colab CPU (1 thread).}
+  brackets use the Colab CPU (1 thread). Copy share is the part of the GPU
+  total time spent on H2D and D2H copies.}
   \label{tab:results}
   \small
   \begin{tabular}{lrrr}
@@ -94,10 +95,26 @@ This figure tells us two things. First, batching helps the CPU very little. As w
   \centering
   \includegraphics[width=\textwidth]{figures/t4_gpu_breakdown.pdf}
   \caption{Where the T4 GPU time goes, for each model and batch size: copy in
-  (H2D), compute, copy out (D2H), and other time.}
+  (H2D), compute, copy out (D2H), and other time. The CUDA event timers put
+  the time the GPU waits for Python to launch the next layer inside
+  ``compute''.}
   \label{fig:breakdown}
 \end{figure*}
 
+\paragraph{Where the GPU time goes.} Figure~\ref{fig:breakdown} splits the GPU total time into its parts. At batch 1 the copies are small for all models: only 4 to 9\% of the GPU time. The copy-in time grows almost exactly with the batch size, about 0.13~ms for each image, which is about 4.7~GB/s, so at batch 256 the copy-in takes about 33~ms. For ResNet-50 the copies stay at about 4\% for all batch sizes, because it has a lot of compute for each image. For MobileNetV3-Small the copies grow from 5\% at batch 1 to 40\% at batch 256, because it has very little compute for each image but still copies the same 602{,}112 bytes. The ``other'' part (Python and synchronize time outside the three timers) is at most about 2\%.
+
+\paragraph{Time per image.} The GPU time per image goes down when the batch gets bigger and then stays flat. For MobileNetV3-Small it goes from 5.12 to 0.32~ms and is flat from batch 64. For ResNet-18 it goes from 2.83 to about 0.95~ms and is flat from batch 16. For ResNet-50 it goes from 7.19 to about 3.1~ms and is flat from batch 16. On the i7 CPU batching helps less and then hurts: for MobileNetV3-Small the time per image goes from 5.30~ms (batch 1) to 0.93~ms (batch 16) and back up to 2.17~ms (batch 256), and for ResNet-50 it goes from 22.4~ms (batch 1) to 15.9~ms (batch 4) and back up to 31.8~ms (batch 256).
+
+\paragraph{LogCA fit.} Using the i7 CPU and the T4 GPU, the fit gives a fixed overhead $o$ of 3.6~ms (MobileNetV3-Small), 1.8~ms (ResNet-18) and 2.6~ms (ResNet-50), a copy cost $l$ of about 0.13~ms per image for all three models, and an acceleration $A$ of about 11 for all three. The predicted $g_1$ is 2.1, 0.22 and 0.09 images (Table~\ref{tab:results}).
+
 \subsection{Discussion}
 
-In the final paper we will discuss if the break-even batch sizes we get from our experiment are close to what LogCA predicts and which part takes more time when using small batches, transferring the data or the extra overhead from the framework. We will also compare our findings with the results from Gregg and Hazelwood and Fernandez et al. to understand how these factors affect GPU performance and what this means when running small models in real applications.
+\paragraph{Hypotheses.} \textbf{H1} is true only for MobileNetV3-Small, where the GPU is barely faster at batch 1. For the two ResNets the GPU is already 2.5 to 3.1$\times$ faster at batch 1. \textbf{H2} is supported: the smallest model has the biggest $g_1$ and the smallest speedup at every batch size, both in our measurements and in the LogCA prediction. \textbf{H3} is supported: the GPU time per image goes down and then becomes flat, which is when the GPU is busy with real compute.
+
+\paragraph{Overhead, not copying, is the small-batch problem.} H1 said that copies and fixed overhead are the problem at small batches. Our results show that for these models the copies are only a small part at batch 1, and the fixed overhead is the big part. For MobileNetV3-Small, the GPU ``compute'' time stays at about 5~ms from batch 1 (4.81~ms) to batch 16 (5.82~ms). The work grows 16 times but the time almost does not grow. So most of this time is not real compute, it is the time to start many small GPU steps from Python. Also, at batch 1 the GPU takes longer for MobileNetV3-Small (5.12~ms) than for ResNet-18 (2.83~ms), even though ResNet-18 needs much more computation. We think this is because MobileNetV3-Small has many more small layers than ResNet-18, so the GPU has to wait for more launches. This is the framework tax of Fernandez et al.~\cite{fernandez2023framework}: in the framework-bound regime the time stays flat when the batch grows. Gregg and Hazelwood~\cite{gregg2011where} are still right that copies must be counted, but in our case the copies matter most for the lightest model at big batches (40\% of the GPU time), not at small batches.
+
+\paragraph{How good is LogCA here?} LogCA gets the order right: the smaller the model, the bigger $g_1$. For the ResNets it predicts $g_1$ below 1, which matches what we measured. For MobileNetV3-Small it predicts 2.1 images, but we measured about 1. We think the reason is that LogCA uses a straight line $c\cdot g$ for the CPU, but the real i7 time per image is not constant (5.30~ms at batch 1, 0.93~ms at batch 16, 2.17~ms at batch 256). The fitted $c$ is only about 2.0~ms per image, so the model thinks the CPU is faster at batch 1 than it really is, and $g_1$ comes out too big. LogCA works better for large batches. When $g$ is very big the speedup goes to $c/(l + c/A)$, and with our fitted numbers this gives about 6.6, 9.9 and 10.3, which is very close to the measured speedups at batch 256 (6.7, 9.8 and 10.3). This also shows why MobileNetV3-Small stops at a lower speedup: its copy cost $l$ is large compared with its compute $c/A$, so the PCIe copy limits it, as LogCA's $L$ term says.
+
+\paragraph{Link to Roofline.} We did not measure FLOPs or memory traffic, so we cannot draw a real roofline for our runs. But the flat GPU time per image at big batches fits the Roofline idea that the GPU reaches its compute limit once there is enough work. The copy speed we measured (about 4.7~GB/s) is also much lower than the GPU memory speed, so for a light model like MobileNetV3-Small the PCIe link acts like an extra, lower roof, as we suggested in Section~\ref{sec:analysis}.
+
+\paragraph{Limitations.} First, the main comparison uses two different machines and two PyTorch versions. The GPU times include the time for the Colab CPU to launch the GPU work. The Colab CPU is slow, so we expect a faster CPU like the i7 would launch the work faster and make the GPU total time smaller, but we did not measure this. Second, the Colab CPU used only 1 thread, so the Colab CPU numbers make the GPU look much better than it is against a normal desktop CPU. Third, we used normal (pageable) memory for the copies and did not test pinned memory, so the copy time could be smaller. Fourth, we only measured time and not energy or accuracy. Even with these limits, both CPUs give the same main answer: the T4 GPU is already faster at batch 1 for the ResNets and about the same as the CPU for MobileNetV3-Small.
