@@ -4,7 +4,7 @@
 
 \subsection{Strengths}
 
-\paragraph{Consensus.} Although the 6 papers are from different areas of research (Computer Architecture, NLP and LLMs) and cover 15 years, there is consensus that the acceleration speed alone does not decide whether offloading is useful. LogCA~\cite{altaf2017logca} illustrates this with an equation. Mainly the break-even point, $g_1$, is affected by $o$ and $L$, rather than $A$. Gregg and Hazelwood~\cite{gregg2011where} show this for data copies and Fernandez et al.~\cite{fernandez2023framework} for software overheads. Indeed, Na et al.~\cite{na2024llmcpu} show how the CPU can sometimes even win.
+\paragraph{Consensus.} Although the 6 papers are from different areas of research, such as computer architecture, NLP and LLMs, and cover 15 years, there is consensus that the acceleration speed alone does not decide whether offloading is useful. LogCA~\cite{altaf2017logca} illustrates this with an equation. Mainly the break-even point, $g_1$, is affected by $o$ and $L$, rather than $A$. Gregg and Hazelwood~\cite{gregg2011where} show this for data copies and Fernandez et al.~\cite{fernandez2023framework} for software overheads. Indeed, Na et al.~\cite{na2024llmcpu} show how the CPU can sometimes even win.
 
 \paragraph{Quick and simple.} In order to apply LogCA and Roofline, only simple, easily measured data is required. Even prior to manufacturing or purchasing, a designer can ascertain if a workload is not big enough or is too interface dependent and so is not suitable for offloading. They can also identify if the workload is memory bound.
 
@@ -14,9 +14,9 @@ In addition to the basic roofline, Verhelst et al.~\cite{verhelst2025rooflines} 
 
 \paragraph{Failure to account for key overheads.} The Roofline model does not include a parameter for the CPU-GPU connection or the kernel launch cost. Although LogCA does, it assumes these are basic fixed or linear costs. Also, LogCA presumes no overlap occurs between data copies and computation. Fernandez et al. reveal that for current GPUs, the Python framework and kernel dispatch constitute the primary overhead for small batches. As the number of layers in a model increases, so too does this overhead. As it depends on the number of layers rather than the data size, it does not fit well into $o$ or $L$.
 
-\paragraph{Workload gaps.} The analysed workloads within the measurement papers are all either NLP models (Fernandez et al.), huge LLMs (Na et al.) or old GPU kernels (Gregg and Hazelwood, 2011). None of these papers directly analyse small image classification workloads on both CPU and GPU, including transfer time. Thus, this is what our experimentation aims to do.
+\paragraph{Workload gaps.} Fernandez et al. study NLP models, Na et al. huge LLMs, and Gregg and Hazelwood old GPU kernels. None of these papers directly analyse small image classification workloads on both CPU and GPU, including transfer time. Thus, this is what our experimentation aims to do.
 
-\paragraph{Hardware dependence.} The results of these papers depend on the hardware available at the time. LogCA was tested on accelerators from before 2017. Moreover, Fernandez et al. and Na et al. analyse data centre GPUs. Smaller GPUs, such as those found on desktops and in the cloud (such as the T4 we analysed), might yield differing outcomes. Further, unified memory designs could also result in different break-even points, since the CPU and GPU would then both access the same memory.
+\paragraph{Hardware dependence.} The results of these papers depend on the hardware available at the time. LogCA was tested on accelerators from before 2017. Moreover, Fernandez et al. and Na et al. analyse data centre GPUs. Smaller GPUs, such as those found on desktops and in the cloud, like the T4 we used, might yield differing outcomes. Further, unified memory designs could also result in different break-even points, since the CPU and GPU would then both access the same memory.
 
 \paragraph{Energy, not just time.} Aside from Verhelst et al., the analysed papers concern themselves with either time or throughput. A GPU can be swifter than a CPU for small batches, yet consume far more energy.
 
