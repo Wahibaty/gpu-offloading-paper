@@ -1,20 +1,20 @@
 \section{Background}
 \label{sec:background}
-% OWNER: Person A (models side). Text written by Wahiba (Nov 14). Only typos corrected.
+% OWNER: Person A (models side). Rewritten by Wahiba (Dec 10). Claude fixed factual mismatches only.
 
 \subsection{Anatomy of a GPU offload}
-Five things happen when a program runs a neural network on a separate GPU. First the input data needs to be copied from the CPU memory to the GPU memory through PCIe, then the CPU launches the GPU kernels which are used to run the calculations for each layer and after that the GPU does the calculations. Then the output needs to be copied back to the CPU and the CPU also needs to wait until the GPU finishes its work. So only the GPU calculations are the actual useful work while all the other steps take extra time and since PCIe is much slower than the GPU memory, copying the data can take a lot of time. Also the kernel launch time happens for every layer even if the layer is very small.
+To utilise a separate GPU within a program, data must first be transferred from the CPU to the GPU via PCIe. Next the CPU initiates kernels on the GPU which perform the mathematical operations for each layer in the neural network. Finally, the results must then be transferred back to the CPU. Furthermore, the CPU must also wait for the GPU to complete its work. Thus it is just the GPU work which is of real benefit. Unfortunately, these other processes add further time to program execution. As PCIe is considerably slower than GPU memory, data can often be time consuming to transfer. Also, no matter how small a layer, each layer incurs an initiation overhead.
 
 \subsection{The Roofline model}
-The Roofline model~\cite{williams2009roofline} shows the best speed a program can reach on a machine where it uses the operational (arithmetic) intensity $I$, which is the number of math operations done for each byte moved from memory. The best reachable performance is
+The Roofline model~\cite{williams2009roofline} determines what is the maximum performance that can be achieved on a machine. Within this model, a program's operational (arithmetic) intensity $I$ is given by the ratio of mathematical operations to bytes of data moved from memory. The best reachable performance is
 \[
   P = \min(P_{\text{peak}},\; B \cdot I),
 \]
-where $P_{\text{peak}}$ is the peak compute speed and $B$ is the memory bandwidth. Programs with low $I$ are memory bound and programs with high $I$ are compute bound. The point where the two limits meet is called the ridge point. For CNN inference, a bigger batch uses the same weights for more images, so $I$ goes up.
+where $P_{\text{peak}}$ is the maximum processing performance and $B$ is the memory bandwidth. Programs classed as memory bound have a low operational intensity and programs with a high operational intensity are classed as compute bound. The intersection point between the memory and compute bound lines is known as the ridge point. Within CNN inference, increasing the batch size involves applying the same weights to additional images and therefore intensity increases.
 
 \subsection{The LogCA model}
-LogCA~\cite{altaf2017logca} predicts when an accelerator is worth using and it uses five parameters which are latency $L$ which is the time needed to move data to the accelerator, setup overhead $o$ which is the extra time needed to prepare the accelerator, granularity $g$ which means how much data is sent at once, computational index $C$ which is the amount of work done for each byte and finally acceleration $A$ which shows how much faster the accelerator can do the calculations compared to the host without counting the extra overhead time. The host takes $T_0(g) = C_0(g)$ and the accelerator takes
+LogCA~\cite{altaf2017logca} enables prediction to be made as to whether or not an accelerator should be utilised. This model requires knowledge of 5 variables: the data transfer latency ($L$), additional accelerator initialisation time ($o$), data granularity ($g$), which refers to the volume of data processed at one time, computational index ($C$), which is the work performed per byte, and acceleration factor ($A$), identifying how many times quicker the accelerator can perform mathematical operations when compared to the host, not including any added initialisation time. The host operates with a time of $T_0(g) = C_0(g)$ and the accelerator has a time of:
 \[
   T_1(g) = o(g) + L(g) + \frac{C_0(g)}{A}
 \]
-The speedup is the host time divided by the accelerator time ($T_0/T_1$). LogCA also gives us something called the break-even granularity ($g_1$) which is the point where both the host and accelerator take the same time. Below this point using the host is faster because the extra time of using the accelerator is not worth it. In our experiment the batch size represents the granularity ($g$).
+Speedup is obtained by dividing the host time by the accelerator time ($T_0/T_1$). LogCA also provides information on the break-even granularity ($g_1$). This is the point when the host and accelerator both have equivalent times. If the granularity is below this value, the host is quicker. This is because the additional accelerator time is not justified. Within our experiment, we define batch size as the data granularity ($g$).
