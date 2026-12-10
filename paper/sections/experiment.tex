@@ -40,13 +40,11 @@ As the actual pixel values have no effect on the speed of the CNN, we generated 
 
 \paragraph{Timing.} As part of the timing process, we performed 10 initial runs to prime the computer's kernels and cache. For batches size of 64 or higher on the CPU, we only performed 3 priming runs as the CPU is slower. Once primed, we then performed several runs to collect timing data. As the CPU requires more time to infer, we performed 50 and 10 runs for the GPU and CPU respectively. Finally we took the median of the data.
 
-As a GPU call can return to Python before the GPU has actually finished its work, we wrapped each of the 3 stages of the GPU process in CUDA event timers. We also ensured that the GPU was synchronised when retrieving the timings. The total GPU time was taken from start to finish; beginning before the input data was sent to the GPU and ending once output data had been transferred back to the CPU. This also includes the time that Python and framework code take to execute in this period. Each run was recorded in a CSV file.
+As a GPU call can return to Python before the GPU has actually finished its work, we wrapped each of the 3 stages of the GPU process in CUDA event timers. We also ensured that the GPU was synchronised when retrieving the timings. The total GPU time was taken from start to finish; beginning before the input data was sent to the GPU and ending once output data had been transferred back to the CPU. This also includes the time that Python and framework code take to execute in this period. Each run was recorded in a CSV file. Normal pageable CPU memory was used for storing input data for all GPU tests.
 
 \paragraph{Analysis.} From our median data we determined the speedup for a given batch size by dividing the CPU inference time by the total GPU time. We then identified the measured break-even batch size. This is the batch size at which the speedup surpasses 1. We also analysed the proportion of a GPU's time that is spent on transfer and overhead processes.
 
 Finally, we applied a basic LogCA model to our data. This used a CPU time of $c\cdot g$ and a GPU time of $o + (l + c/A)\cdot g$. Here $c$ is the CPU time per image, $o$ is a fixed overhead, and $l$ is the copy time per image, so the transfer latency is $L = l \cdot g$. We then compared the predicted theoretical break-even granularity $g_1 = o/(c - l - c/A)$ to our measured break-even batch size. Lab i7 CPU and T4 GPU timings were used for this analysis.
-
-Unfortunately, we did not have sufficient time to re-run our GPU experiments with pinned memory. Further work is required in this area.
 
 \subsection{First CPU test on a laptop}
 \label{sec:prelim}
